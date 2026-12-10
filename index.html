@@ -1,0 +1,667 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Void Circle</title>
+    <style>
+      :root {
+        --bg: #ffffff;
+        --void-shadow: rgba(64, 92, 255, 0.28);
+        --void-rim: rgba(30, 40, 90, 0.16);
+        --toggle-bg: rgba(255, 255, 255, 0.72);
+        --toggle-border: rgba(30, 40, 90, 0.16);
+        --toggle-text: #3c4470;
+        --toggle-active-bg: #232a52;
+        --toggle-active-text: #ffffff;
+        --size: clamp(150px, 37vmin, 330px);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #000000;
+          --void-shadow: rgba(56, 189, 248, 0.34);
+          --void-rim: rgba(255, 255, 255, 0.22);
+          --toggle-bg: rgba(18, 20, 38, 0.72);
+          --toggle-border: rgba(255, 255, 255, 0.2);
+          --toggle-text: #b9c2e8;
+          --toggle-active-bg: #e8ecff;
+          --toggle-active-text: #141832;
+        }
+      }
+      /* Manual choice from the toggle wins over the system setting. */
+      :root[data-theme="light"] {
+        --bg: #ffffff;
+        --void-shadow: rgba(64, 92, 255, 0.28);
+        --void-rim: rgba(30, 40, 90, 0.16);
+        --toggle-bg: rgba(255, 255, 255, 0.72);
+        --toggle-border: rgba(30, 40, 90, 0.16);
+        --toggle-text: #3c4470;
+        --toggle-active-bg: #232a52;
+        --toggle-active-text: #ffffff;
+        color-scheme: light;
+      }
+      :root[data-theme="dark"] {
+        --bg: #000000;
+        --void-shadow: rgba(56, 189, 248, 0.34);
+        --void-rim: rgba(255, 255, 255, 0.22);
+        --toggle-bg: rgba(18, 20, 38, 0.72);
+        --toggle-border: rgba(255, 255, 255, 0.2);
+        --toggle-text: #b9c2e8;
+        --toggle-active-bg: #e8ecff;
+        --toggle-active-text: #141832;
+        color-scheme: dark;
+      }
+
+      * { box-sizing: border-box; }
+
+      html, body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+      }
+
+      body {
+        background: var(--bg);
+        transition: background-color 0.7s ease;
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+        -webkit-tap-highlight-color: transparent;
+        touch-action: none;
+      }
+
+      canvas {
+        position: fixed;
+        inset: 0;
+        display: block;
+      }
+
+      /* ---------- Light / dark option, top side ---------- */
+      .theme-toggle {
+        position: fixed;
+        top: calc(env(safe-area-inset-top, 0px) + 14px);
+        right: 14px;
+        z-index: 10;
+        display: flex;
+        gap: 2px;
+        padding: 3px;
+        border-radius: 999px;
+        background: var(--toggle-bg);
+        border: 1px solid var(--toggle-border);
+        box-shadow: 0 6px 22px rgba(20, 24, 64, 0.14);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        transition: background-color 0.5s ease, border-color 0.5s ease;
+      }
+      .theme-toggle button {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 7px 13px;
+        border: 0;
+        border-radius: 999px;
+        background: transparent;
+        color: var(--toggle-text);
+        font: 500 13px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        cursor: pointer;
+        transition: background-color 0.35s ease, color 0.35s ease;
+      }
+      .theme-toggle button svg {
+        width: 15px;
+        height: 15px;
+        flex: none;
+      }
+      .theme-toggle button.active {
+        background: var(--toggle-active-bg);
+        color: var(--toggle-active-text);
+      }
+      .theme-toggle button:focus-visible {
+        outline: 2px solid #4f7cff;
+        outline-offset: 2px;
+      }
+      @media (max-width: 420px) {
+        .theme-toggle button { padding: 7px 11px; }
+        .theme-toggle button span { display: none; }
+      }
+
+      /* ---------- The void circle ---------- */
+      .void-wrap {
+        position: fixed;
+        left: 50%;
+        top: 42%;
+        width: var(--size);
+        aspect-ratio: 1;
+        transform: translate(-50%, -50%);
+        will-change: transform;
+      }
+
+      .void {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        border-radius: 50%;
+        overflow: hidden;
+        isolation: isolate;
+        cursor: pointer;
+        box-shadow:
+          inset 0 0 0 1px var(--void-rim),
+          inset 0 16px 30px rgba(255, 255, 255, 0.28),
+          inset 0 -22px 38px rgba(8, 6, 52, 0.42),
+          0 22px 55px var(--void-shadow);
+        animation: breathe 7s ease-in-out infinite;
+      }
+
+      /* Iridescent field: blue / violet / green slowly swirling + shifting */
+      .void::before {
+        content: "";
+        position: absolute;
+        inset: -46%;
+        background: conic-gradient(
+          from 12deg,
+          #6d5cff 0deg,
+          #2fb9ff 62deg,
+          #25e6b4 128deg,
+          #4ade80 178deg,
+          #38bdf8 232deg,
+          #a78bfa 292deg,
+          #6d5cff 360deg
+        );
+        animation:
+          swirl 30s linear infinite,
+          hueShift 11s ease-in-out infinite alternate;
+      }
+
+      /* Light, depth and colour pools over the swirl */
+      .void::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: 50%;
+        background:
+          radial-gradient(circle at 33% 27%, rgba(255, 255, 255, 0.62), rgba(255, 255, 255, 0) 40%),
+          radial-gradient(circle at 72% 78%, rgba(45, 255, 196, 0.38), rgba(45, 255, 196, 0) 52%),
+          radial-gradient(circle at 78% 22%, rgba(167, 139, 250, 0.42), rgba(167, 139, 250, 0) 50%),
+          radial-gradient(circle at 50% 50%, rgba(6, 4, 34, 0) 46%, rgba(6, 4, 34, 0.34) 82%, rgba(4, 3, 26, 0.55) 100%);
+      }
+
+      /* The dark heart of the void */
+      .core {
+        position: absolute;
+        inset: 26%;
+        border-radius: 50%;
+        background: radial-gradient(
+          circle,
+          rgba(4, 3, 24, 0.88) 0%,
+          rgba(16, 10, 56, 0.58) 42%,
+          rgba(38, 24, 96, 0.24) 64%,
+          rgba(38, 24, 96, 0) 76%
+        );
+        filter: blur(6px);
+        animation: corePulse 7s ease-in-out infinite;
+        z-index: 1;
+      }
+
+      /* A soft gloss so the circle reads as a sphere of colour, not a disc */
+      .gloss {
+        position: absolute;
+        left: 17%;
+        top: 10%;
+        width: 38%;
+        height: 24%;
+        border-radius: 50%;
+        background: radial-gradient(ellipse, rgba(255, 255, 255, 0.38), rgba(255, 255, 255, 0) 70%);
+        transform: rotate(-24deg);
+        filter: blur(3px);
+        z-index: 2;
+        pointer-events: none;
+      }
+
+      @keyframes swirl {
+        to { transform: rotate(360deg); }
+      }
+      @keyframes hueShift {
+        from { filter: saturate(1.05) hue-rotate(-16deg); }
+        to   { filter: saturate(1.22) hue-rotate(18deg); }
+      }
+      @keyframes breathe {
+        0%, 100% { transform: scale(1); }
+        50%      { transform: scale(1.016); }
+      }
+      @keyframes corePulse {
+        0%, 100% { transform: scale(1); opacity: 0.96; }
+        50%      { transform: scale(1.07); opacity: 0.86; }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .void, .void::before, .core { animation: none; }
+        body, .theme-toggle, .theme-toggle button { transition: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <main role="img" aria-label="A round void filled with slowly shifting blue, violet and green colour. Fine threads emerge from behind it, weave together, and become real flowing fabric with folds and sheen.">
+      <canvas id="cloth" aria-hidden="true"></canvas>
+      <div class="void-wrap" id="voidWrap">
+        <div class="void" id="void">
+          <div class="core"></div>
+          <div class="gloss"></div>
+        </div>
+      </div>
+    </main>
+
+    <div class="theme-toggle" role="group" aria-label="Light or dark mode">
+      <button type="button" id="themeLight" aria-pressed="false" aria-label="Light mode">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4"></circle>
+          <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path>
+        </svg>
+        <span>Light</span>
+      </button>
+      <button type="button" id="themeDark" aria-pressed="false" aria-label="Dark mode">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path>
+        </svg>
+        <span>Dark</span>
+      </button>
+    </div>
+
+    <script>
+      (function () {
+        "use strict";
+
+        var canvas = document.getElementById("cloth");
+        var ctx = canvas.getContext("2d");
+        var wrap = document.getElementById("voidWrap");
+        var voidEl = document.getElementById("void");
+        var lightBtn = document.getElementById("themeLight");
+        var darkBtn = document.getElementById("themeDark");
+
+        var darkQuery = window.matchMedia("(prefers-color-scheme: dark)");
+        var motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+        var themeOverride = null; /* null = follow the system setting */
+        var dark = darkQuery.matches;
+        var reduced = motionQuery.matches;
+
+        var W = 0, H = 0, cx = 0, cy = 0, R = 100;
+        var offX = 0, offY = 0, targetOffX = 0, targetOffY = 0;
+        var rippleStart = -1e9;
+        var lastFrame = 0;
+        var rafId = null;
+
+        /* ---------- helpers ---------- */
+        function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+        function smoothstep(a, b, x) {
+          var t = clamp((x - a) / (b - a), 0, 1);
+          return t * t * (3 - 2 * t);
+        }
+        function rand(seed) {
+          var x = Math.sin(seed * 127.1 + 311.7) * 43758.5453;
+          return x - Math.floor(x);
+        }
+
+        /* Cloth folds: one broad wave plus finer wrinkles, coherent across
+           neighbouring strands so the sheet drapes as one piece of fabric. */
+        function foldAt(t, u, time) {
+          return Math.sin(t * 4.2 + u * 3.4 - time * 0.6)
+               + 0.38 * Math.sin(t * 9.1 - u * 5.2 + time * 0.45)
+               + 0.18 * Math.sin(t * 17.0 + u * 9.0 - time * 0.8);
+        }
+
+        /* ---------- the thread fan ----------
+           Warp strands leave from behind the circle and fan out and down.
+           Near the circle they are single strings; further out cross-threads
+           (weft) stitch them into a weave; further still the weave fills in
+           solid and becomes real fabric — folded, shaded, with a sheen. */
+        var N = 76;          // warp strands
+        var SEG = 46;        // points along each strand
+        var strands = [];
+        for (var i = 0; i < N; i++) {
+          var t = (i / (N - 1)) * 2 - 1;              // -1 (left) .. 1 (right)
+          strands.push({
+            t: t,
+            angle: Math.PI / 2 + t * 1.92,            // fan around straight-down
+            phase: rand(i + 1) * Math.PI * 2,
+            lenJitter: 0.97 + rand(i + 40) * 0.07,
+            bucket: Math.min(15, Math.floor(((t + 1) / 2) * 16))
+          });
+        }
+
+        /* Loose strings curling out above the circle — not yet fabric. */
+        var loose = [];
+        for (var k = 0; k < 16; k++) {
+          var lt = (k / 15) * 2 - 1;
+          loose.push({
+            angle: -Math.PI / 2 + lt * 1.35,
+            curl: (lt >= 0 ? 1 : -1) * (0.35 + rand(k + 90) * 0.55),
+            len: 1.5 + rand(k + 120) * 1.5,           // in multiples of R
+            phase: rand(k + 150) * Math.PI * 2,
+            hueT: lt
+          });
+        }
+
+        /* Point store: pts[strand][segment] = [x, y, stage] where
+           stage = distance past the circle's edge, in units of R. */
+        var pts = [];
+        for (var a = 0; a < N; a++) {
+          var row = [];
+          for (var b = 0; b <= SEG; b++) row.push([0, 0, 0]);
+          pts.push(row);
+        }
+
+        function strandLength(angle) {
+          /* Distance from the centre to just past the viewport edge. */
+          var dx = Math.cos(angle), dy = Math.sin(angle);
+          var tx = dx > 0.001 ? (W + 70 - cx) / dx
+                 : dx < -0.001 ? (-70 - cx) / dx : Infinity;
+          var ty = dy > 0.001 ? (H + 70 - cy) / dy
+                 : dy < -0.001 ? (-70 - cy) / dy : Infinity;
+          return Math.min(tx, ty);
+        }
+
+        function computePoints(time, ripple) {
+          var r0 = R * 0.3; // strands begin hidden behind the circle
+          for (var i = 0; i < N; i++) {
+            var s = strands[i];
+            var L = strandLength(s.angle) * s.lenJitter;
+            var cosA = Math.cos(s.angle), sinA = Math.sin(s.angle);
+            var perpX = -sinA, perpY = cosA;
+            for (var j = 0; j <= SEG; j++) {
+              var u = j / SEG;
+              var r = r0 + u * L + Math.sin(time * 0.45 + s.t * 3.1) * 3 * u;
+              var amp = (2.5 + 17 * Math.pow(u, 1.7)) * (1 + ripple * u);
+              var disp = foldAt(s.t, u, time) * amp;
+              var droop = Math.pow(u, 2.2) * Math.abs(s.t) * H * 0.1;
+              var p = pts[i][j];
+              p[0] = cx + offX + cosA * r + perpX * disp;
+              p[1] = cy + offY + sinA * r + perpY * disp + droop;
+              p[2] = (r - R) / R;
+            }
+          }
+        }
+
+        function hueFor(t, stage, time) {
+          /* Violet on the left, blue in the middle, green on the right,
+             drifting slowly like oil on water. */
+          return 210 - t * 56 + Math.sin(time * 0.35 + stage * 0.9 + t * 2.2) * 13;
+        }
+
+        /* ---------- drawing ---------- */
+        function drawFabricShadow() {
+          /* One soft shadow under the solid part of the cloth, so the fabric
+             sits above the background instead of printed on it. */
+          var jStart = 22;
+          ctx.beginPath();
+          ctx.moveTo(pts[0][jStart][0], pts[0][jStart][1]);
+          for (var j = jStart + 1; j <= SEG; j++) ctx.lineTo(pts[0][j][0], pts[0][j][1]);
+          for (var i = 1; i < N; i++) ctx.lineTo(pts[i][SEG][0], pts[i][SEG][1]);
+          for (var j2 = SEG - 1; j2 >= jStart; j2--) ctx.lineTo(pts[N - 1][j2][0], pts[N - 1][j2][1]);
+          /* Top edge follows the cloth's own arc around the circle. */
+          for (var i2 = N - 2; i2 >= 0; i2--) ctx.lineTo(pts[i2][jStart][0], pts[i2][jStart][1]);
+          ctx.closePath();
+          ctx.shadowColor = "rgba(24, 18, 64, 0.22)";
+          ctx.shadowBlur = 30;
+          ctx.shadowOffsetY = 14;
+          ctx.fillStyle = dark ? "rgba(24, 18, 64, 0.10)" : "rgba(24, 18, 64, 0.05)";
+          ctx.fill();
+          ctx.shadowColor = "transparent";
+          ctx.shadowBlur = 0;
+          ctx.shadowOffsetY = 0;
+        }
+
+        function drawFabric(time) {
+          /* The cloth itself: nearly solid once woven, shaded by its folds —
+             bright on the crests, deep in the troughs — with a slow sheen
+             travelling across it and a faint checker from the weave. */
+          for (var i = 0; i < N - 1; i++) {
+            var tAvg = (strands[i].t + strands[i + 1].t) / 2;
+            var edgeFade = 1 - smoothstep(0.82, 1.0, Math.abs(tAvg)) * 0.55;
+            for (var j = 4; j < SEG; j++) {
+              var stage = pts[i][j][2];
+              var fill = smoothstep(0.35, 1.6, stage);
+              if (fill < 0.012) continue;
+              var u = j / SEG;
+              var shade = clamp(foldAt(tAvg, u, time) / 1.56, -1, 1);
+              var sheen = Math.pow(Math.max(0, Math.sin(tAvg * 2.2 - time * 0.25 + u * 1.5)), 3) * 11;
+              var checker = (((i + j) % 2) === 0 ? 0.9 : -0.9) * fill;
+              var hue = hueFor(tAvg, stage, time);
+              var light = (dark ? 45 : 53) + shade * 14 + sheen + checker;
+              var sat = 76 - Math.abs(shade) * 10;
+              var alpha = fill * edgeFade * 0.95;
+              ctx.fillStyle = "hsla(" + hue + "," + sat + "%," + light + "%," + alpha + ")";
+              var vx = [pts[i][j][0], pts[i + 1][j][0], pts[i + 1][j + 1][0], pts[i][j + 1][0]];
+              var vy = [pts[i][j][1], pts[i + 1][j][1], pts[i + 1][j + 1][1], pts[i][j + 1][1]];
+              var mx = (vx[0] + vx[1] + vx[2] + vx[3]) / 4;
+              var my = (vy[0] + vy[1] + vy[2] + vy[3]) / 4;
+              ctx.beginPath();
+              for (var q = 0; q < 4; q++) {
+                var ex = vx[q] - mx, ey = vy[q] - my;
+                var el = Math.sqrt(ex * ex + ey * ey) || 1;
+                var px = vx[q] + (ex / el) * 0.5;
+                var py = vy[q] + (ey / el) * 0.5;
+                if (q === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+              }
+              ctx.closePath();
+              ctx.fill();
+            }
+          }
+        }
+
+        function drawWeft(time) {
+          /* Cross-threads: sparse stitches near the circle, then a dense
+             weave — alternating light and dark rows, over and under — that
+             stays visible in the finished fabric as its texture. */
+          var levels = 46;
+          for (var k = 0; k < levels; k++) {
+            var stage = 0.28 + k * 0.115;
+            var weave = smoothstep(0.25, 1.2, stage);
+            var soften = 1 - 0.35 * smoothstep(2.6, 4.6, stage);
+            var alpha = weave * soften * (dark ? 0.26 : 0.21);
+            if (alpha < 0.015) continue;
+            var hue = 208 + Math.sin(time * 0.3 + stage * 1.1) * 38;
+            var lightRow = (k % 2 === 0);
+            ctx.strokeStyle = "hsla(" + hue + "," + (lightRow ? 85 : 70) + "%," +
+              (lightRow ? (dark ? 80 : 74) : (dark ? 28 : 32)) + "%," + alpha + ")";
+            ctx.lineWidth = stage < 1.1 ? 1 : 1.3;
+            if (stage < 1.1) {
+              ctx.setLineDash([7, 10]);
+              ctx.lineDashOffset = -time * 14 - k * 3;
+            } else {
+              ctx.setLineDash([]);
+            }
+            ctx.beginPath();
+            var started = false;
+            for (var i = 0; i < N; i++) {
+              /* Find where this strand crosses the given stage. */
+              var row = pts[i];
+              var idx = -1;
+              for (var j = 0; j < SEG; j++) {
+                if (row[j][2] <= stage && row[j + 1][2] >= stage) { idx = j; break; }
+              }
+              if (idx < 0) { started = false; continue; }
+              var span = row[idx + 1][2] - row[idx][2] || 1;
+              var f = (stage - row[idx][2]) / span;
+              var x = row[idx][0] + (row[idx + 1][0] - row[idx][0]) * f;
+              var y = row[idx][1] + (row[idx + 1][1] - row[idx][1]) * f;
+              if (!started) { ctx.moveTo(x, y); started = true; }
+              else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+          }
+          ctx.setLineDash([]);
+        }
+
+        function drawWarp(time) {
+          /* The strings themselves, in bands: fine and bright near the circle,
+             settling into the fabric as its lengthwise threads — alternating
+             light and dark strands, like real warp yarn. */
+          var edges = [0, 8, 16, 24, 32, 39, SEG];
+          var bandAlpha = [0.7, 0.6, 0.44, 0.3, 0.22, 0.16];
+          for (var b = 0; b < 6; b++) {
+            var from = edges[b], to = edges[b + 1];
+            ctx.lineWidth = 1.15;
+            ctx.lineCap = "round";
+            for (var bucket = 0; bucket < 16; bucket++) {
+              var tAvg = (bucket / 15) * 2 - 1;
+              var hue = hueFor(tAvg, b * 0.9, time);
+              for (var parity = 0; parity < 2; parity++) {
+                var alpha = bandAlpha[b] + (dark ? 0.08 : 0);
+                var light = (dark ? 74 : 44) + (parity === 0 ? 7 : -7);
+                ctx.strokeStyle = "hsla(" + hue + ",88%," + light + "%," + alpha + ")";
+                ctx.beginPath();
+                for (var i = 0; i < N; i++) {
+                  if (strands[i].bucket !== bucket || (i % 2) !== parity) continue;
+                  ctx.moveTo(pts[i][from][0], pts[i][from][1]);
+                  for (var j = from + 1; j <= to; j++) {
+                    ctx.lineTo(pts[i][j][0], pts[i][j][1]);
+                  }
+                }
+                ctx.stroke();
+              }
+            }
+          }
+        }
+
+        function drawLoose(time) {
+          for (var k = 0; k < loose.length; k++) {
+            var s = loose[k];
+            var steps = 26;
+            var startX = cx + offX + Math.cos(s.angle) * R * 0.3;
+            var startY = cy + offY + Math.sin(s.angle) * R * 0.3;
+            var endAngle = s.angle + s.curl;
+            var endX = cx + offX + Math.cos(endAngle) * (R * 0.3 + s.len * R);
+            var endY = cy + offY + Math.sin(endAngle) * (R * 0.3 + s.len * R);
+            var hue = hueFor(s.hueT, 0.6, time);
+            var grad = ctx.createLinearGradient(startX, startY, endX, endY);
+            var base = dark ? "hsla(" + hue + ",88%,76%," : "hsla(" + hue + ",82%,42%,";
+            grad.addColorStop(0, base + (dark ? 0.65 : 0.62) + ")");
+            grad.addColorStop(1, base + "0)");
+            ctx.strokeStyle = grad;
+            ctx.lineWidth = 1.1;
+            ctx.lineCap = "round";
+            ctx.beginPath();
+            for (var j = 0; j <= steps; j++) {
+              var u = j / steps;
+              var ang = s.angle + s.curl * Math.pow(u, 1.5);
+              var r = R * 0.3 + u * s.len * R;
+              var sway = Math.sin(time * 0.6 + s.phase + u * 4.5) * 7 * u;
+              var x = cx + offX + Math.cos(ang) * r - Math.sin(ang) * sway;
+              var y = cy + offY + Math.sin(ang) * r + Math.cos(ang) * sway;
+              if (j === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+          }
+        }
+
+        function draw(now) {
+          var time = reduced ? 1.6 : now / 1000;
+          var ripple = 0;
+          if (!reduced) {
+            var elapsed = (now - rippleStart) / 1000;
+            if (elapsed < 2.2) {
+              ripple = Math.exp(-elapsed * 2.4) * Math.sin(elapsed * 9) * 0.9;
+            }
+          }
+          ctx.clearRect(0, 0, W, H);
+          computePoints(time, ripple);
+          drawFabricShadow();
+          drawFabric(time);
+          drawWeft(time);
+          drawWarp(time);
+          drawLoose(time);
+        }
+
+        /* ---------- sizing ---------- */
+        function resize() {
+          W = window.innerWidth;
+          H = window.innerHeight;
+          var dpr = Math.min(window.devicePixelRatio || 1, 2);
+          canvas.width = Math.round(W * dpr);
+          canvas.height = Math.round(H * dpr);
+          canvas.style.width = W + "px";
+          canvas.style.height = H + "px";
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          cx = W / 2;
+          cy = H * 0.42;
+          R = wrap.offsetWidth / 2;
+          if (reduced) draw(0);
+        }
+
+        /* ---------- motion loop (capped near 30fps; the motion is slow) ---------- */
+        function frame(now) {
+          rafId = requestAnimationFrame(frame);
+          if (now - lastFrame < 33) return;
+          lastFrame = now;
+          offX += (targetOffX - offX) * 0.05;
+          offY += (targetOffY - offY) * 0.05;
+          wrap.style.transform =
+            "translate(calc(-50% + " + offX.toFixed(2) + "px), calc(-50% + " + offY.toFixed(2) + "px))";
+          draw(now);
+        }
+
+        function startStop() {
+          if (reduced) {
+            if (rafId !== null) cancelAnimationFrame(rafId);
+            rafId = null;
+            wrap.style.transform = "translate(-50%, -50%)";
+            draw(0);
+          } else if (rafId === null) {
+            rafId = requestAnimationFrame(frame);
+          }
+        }
+
+        /* ---------- light / dark option ---------- */
+        function applyTheme() {
+          dark = themeOverride ? themeOverride === "dark" : darkQuery.matches;
+          document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+          lightBtn.classList.toggle("active", !dark);
+          darkBtn.classList.toggle("active", dark);
+          lightBtn.setAttribute("aria-pressed", String(!dark));
+          darkBtn.setAttribute("aria-pressed", String(dark));
+          if (reduced) draw(0);
+        }
+        function chooseTheme(mode) {
+          themeOverride = mode;
+          applyTheme();
+        }
+        lightBtn.addEventListener("click", function () { chooseTheme("light"); });
+        darkBtn.addEventListener("click", function () { chooseTheme("dark"); });
+        /* Tapping the toggle should not send a ripple through the threads. */
+        [lightBtn, darkBtn].forEach(function (btn) {
+          btn.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
+        });
+
+        /* ---------- interaction: gentle parallax, tap sends a ripple
+           through the threads ---------- */
+        window.addEventListener("pointermove", function (e) {
+          if (reduced) return;
+          targetOffX = (e.clientX / W - 0.5) * 22;
+          targetOffY = (e.clientY / H - 0.5) * 16;
+        }, { passive: true });
+
+        window.addEventListener("pointerdown", function () {
+          if (reduced) return;
+          rippleStart = performance.now();
+          if (voidEl.animate) {
+            voidEl.animate(
+              [{ transform: "scale(1)" }, { transform: "scale(1.045)" }, { transform: "scale(1)" }],
+              { duration: 650, easing: "ease-out" }
+            );
+          }
+        }, { passive: true });
+
+        window.addEventListener("resize", resize);
+        darkQuery.addEventListener("change", function () {
+          if (!themeOverride) applyTheme();
+        });
+        motionQuery.addEventListener("change", function (e) {
+          reduced = e.matches;
+          startStop();
+        });
+
+        resize();
+        applyTheme();
+        startStop();
+      })();
+    </script>
+  </body>
+</html>
