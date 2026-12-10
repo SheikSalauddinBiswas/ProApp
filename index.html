@@ -9,48 +9,40 @@
     <style>
       :root {
         --bg: #ffffff;
-        --void-shadow: rgba(64, 92, 255, 0.28);
+        --void-shadow: rgba(120, 80, 255, 0.30);
         --void-rim: rgba(30, 40, 90, 0.16);
-        --toggle-bg: rgba(255, 255, 255, 0.72);
-        --toggle-border: rgba(30, 40, 90, 0.16);
+        --toggle-bg: rgba(255, 255, 255, 0.78);
+        --toggle-border: rgba(30, 40, 90, 0.18);
         --toggle-text: #3c4470;
-        --toggle-active-bg: #232a52;
-        --toggle-active-text: #ffffff;
         --size: clamp(150px, 37vmin, 330px);
       }
       @media (prefers-color-scheme: dark) {
         :root {
           --bg: #000000;
-          --void-shadow: rgba(56, 189, 248, 0.34);
+          --void-shadow: rgba(150, 100, 255, 0.38);
           --void-rim: rgba(255, 255, 255, 0.22);
-          --toggle-bg: rgba(18, 20, 38, 0.72);
-          --toggle-border: rgba(255, 255, 255, 0.2);
-          --toggle-text: #b9c2e8;
-          --toggle-active-bg: #e8ecff;
-          --toggle-active-text: #141832;
+          --toggle-bg: rgba(18, 20, 38, 0.78);
+          --toggle-border: rgba(255, 255, 255, 0.22);
+          --toggle-text: #e8ecff;
         }
       }
       /* Manual choice from the toggle wins over the system setting. */
       :root[data-theme="light"] {
         --bg: #ffffff;
-        --void-shadow: rgba(64, 92, 255, 0.28);
+        --void-shadow: rgba(120, 80, 255, 0.30);
         --void-rim: rgba(30, 40, 90, 0.16);
-        --toggle-bg: rgba(255, 255, 255, 0.72);
-        --toggle-border: rgba(30, 40, 90, 0.16);
+        --toggle-bg: rgba(255, 255, 255, 0.78);
+        --toggle-border: rgba(30, 40, 90, 0.18);
         --toggle-text: #3c4470;
-        --toggle-active-bg: #232a52;
-        --toggle-active-text: #ffffff;
         color-scheme: light;
       }
       :root[data-theme="dark"] {
         --bg: #000000;
-        --void-shadow: rgba(56, 189, 248, 0.34);
+        --void-shadow: rgba(150, 100, 255, 0.38);
         --void-rim: rgba(255, 255, 255, 0.22);
-        --toggle-bg: rgba(18, 20, 38, 0.72);
-        --toggle-border: rgba(255, 255, 255, 0.2);
-        --toggle-text: #b9c2e8;
-        --toggle-active-bg: #e8ecff;
-        --toggle-active-text: #141832;
+        --toggle-bg: rgba(18, 20, 38, 0.78);
+        --toggle-border: rgba(255, 255, 255, 0.22);
+        --toggle-text: #e8ecff;
         color-scheme: dark;
       }
 
@@ -67,72 +59,62 @@
         transition: background-color 0.7s ease;
         padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
         -webkit-tap-highlight-color: transparent;
-        touch-action: none;
       }
 
+      /* Dresses live on this canvas, behind the circle, so each one
+         appears to emerge from behind the void. */
       canvas {
         position: fixed;
         inset: 0;
         display: block;
       }
 
-      /* ---------- Light / dark option, top side ---------- */
+      /* ---------- One light/dark toggle; its icon changes ---------- */
       .theme-toggle {
         position: fixed;
         top: calc(env(safe-area-inset-top, 0px) + 14px);
         right: 14px;
         z-index: 10;
-        display: flex;
-        gap: 2px;
-        padding: 3px;
-        border-radius: 999px;
+        width: 46px;
+        height: 46px;
+        display: grid;
+        place-items: center;
+        padding: 0;
+        border-radius: 50%;
         background: var(--toggle-bg);
         border: 1px solid var(--toggle-border);
-        box-shadow: 0 6px 22px rgba(20, 24, 64, 0.14);
+        box-shadow: 0 6px 22px rgba(20, 24, 64, 0.16);
         backdrop-filter: blur(10px);
         -webkit-backdrop-filter: blur(10px);
-        transition: background-color 0.5s ease, border-color 0.5s ease;
-      }
-      .theme-toggle button {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        padding: 7px 13px;
-        border: 0;
-        border-radius: 999px;
-        background: transparent;
         color: var(--toggle-text);
-        font: 500 13px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
         cursor: pointer;
-        transition: background-color 0.35s ease, color 0.35s ease;
+        transition: background-color 0.5s ease, border-color 0.5s ease, color 0.5s ease, transform 0.25s ease;
       }
-      .theme-toggle button svg {
-        width: 15px;
-        height: 15px;
-        flex: none;
-      }
-      .theme-toggle button.active {
-        background: var(--toggle-active-bg);
-        color: var(--toggle-active-text);
-      }
-      .theme-toggle button:focus-visible {
-        outline: 2px solid #4f7cff;
+      .theme-toggle:active { transform: scale(0.92); }
+      .theme-toggle:focus-visible {
+        outline: 2px solid #7c5cff;
         outline-offset: 2px;
       }
-      @media (max-width: 420px) {
-        .theme-toggle button { padding: 7px 11px; }
-        .theme-toggle button span { display: none; }
+      .theme-toggle svg {
+        grid-area: 1 / 1;
+        width: 21px;
+        height: 21px;
+        transition: opacity 0.35s ease, transform 0.45s ease;
       }
+      /* Light mode shows the moon (tap for dark); dark mode shows the sun. */
+      .theme-toggle .icon-sun  { opacity: 0; transform: rotate(-70deg) scale(0.5); }
+      .theme-toggle .icon-moon { opacity: 1; transform: rotate(0deg) scale(1); }
+      :root[data-theme="dark"] .theme-toggle .icon-sun  { opacity: 1; transform: rotate(0deg) scale(1); }
+      :root[data-theme="dark"] .theme-toggle .icon-moon { opacity: 0; transform: rotate(70deg) scale(0.5); }
 
       /* ---------- The void circle ---------- */
       .void-wrap {
         position: fixed;
         left: 50%;
-        top: 42%;
+        top: 46%;
         width: var(--size);
         aspect-ratio: 1;
         transform: translate(-50%, -50%);
-        will-change: transform;
       }
 
       .void {
@@ -142,7 +124,6 @@
         border-radius: 50%;
         overflow: hidden;
         isolation: isolate;
-        cursor: pointer;
         box-shadow:
           inset 0 0 0 1px var(--void-rim),
           inset 0 16px 30px rgba(255, 255, 255, 0.28),
@@ -151,40 +132,41 @@
         animation: breathe 7s ease-in-out infinite;
       }
 
-      /* Iridescent field: blue / violet / green slowly swirling + shifting */
+      /* Every colour there is: a full spectrum wheel, turning while its
+         hues cycle through the whole rainbow, endlessly. */
       .void::before {
         content: "";
         position: absolute;
         inset: -46%;
         background: conic-gradient(
-          from 12deg,
-          #6d5cff 0deg,
-          #2fb9ff 62deg,
-          #25e6b4 128deg,
-          #4ade80 178deg,
-          #38bdf8 232deg,
-          #a78bfa 292deg,
-          #6d5cff 360deg
+          from 0deg,
+          #ff3b30 0deg,
+          #ff9500 45deg,
+          #ffd60a 90deg,
+          #32d74b 135deg,
+          #64d2ff 180deg,
+          #0a84ff 225deg,
+          #bf5af2 270deg,
+          #ff375f 315deg,
+          #ff3b30 360deg
         );
         animation:
-          swirl 30s linear infinite,
-          hueShift 11s ease-in-out infinite alternate;
+          swirl 26s linear infinite,
+          hueCycle 13s linear infinite;
       }
 
-      /* Light, depth and colour pools over the swirl */
+      /* Light and depth over the spectrum */
       .void::after {
         content: "";
         position: absolute;
         inset: 0;
         border-radius: 50%;
         background:
-          radial-gradient(circle at 33% 27%, rgba(255, 255, 255, 0.62), rgba(255, 255, 255, 0) 40%),
-          radial-gradient(circle at 72% 78%, rgba(45, 255, 196, 0.38), rgba(45, 255, 196, 0) 52%),
-          radial-gradient(circle at 78% 22%, rgba(167, 139, 250, 0.42), rgba(167, 139, 250, 0) 50%),
-          radial-gradient(circle at 50% 50%, rgba(6, 4, 34, 0) 46%, rgba(6, 4, 34, 0.34) 82%, rgba(4, 3, 26, 0.55) 100%);
+          radial-gradient(circle at 33% 27%, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 40%),
+          radial-gradient(circle at 50% 50%, rgba(6, 4, 34, 0) 46%, rgba(6, 4, 34, 0.30) 82%, rgba(4, 3, 26, 0.52) 100%);
       }
 
-      /* The dark heart of the void */
+      /* The dark heart of the void — its tint cycles with the colours */
       .core {
         position: absolute;
         inset: 26%;
@@ -197,7 +179,7 @@
           rgba(38, 24, 96, 0) 76%
         );
         filter: blur(6px);
-        animation: corePulse 7s ease-in-out infinite;
+        animation: corePulse 7s ease-in-out infinite, coreHue 13s linear infinite;
         z-index: 1;
       }
 
@@ -219,9 +201,13 @@
       @keyframes swirl {
         to { transform: rotate(360deg); }
       }
-      @keyframes hueShift {
-        from { filter: saturate(1.05) hue-rotate(-16deg); }
-        to   { filter: saturate(1.22) hue-rotate(18deg); }
+      @keyframes hueCycle {
+        from { filter: hue-rotate(0deg) saturate(1.08); }
+        to   { filter: hue-rotate(360deg) saturate(1.08); }
+      }
+      @keyframes coreHue {
+        from { filter: blur(6px) hue-rotate(0deg); }
+        to   { filter: blur(6px) hue-rotate(360deg); }
       }
       @keyframes breathe {
         0%, 100% { transform: scale(1); }
@@ -234,47 +220,39 @@
 
       @media (prefers-reduced-motion: reduce) {
         .void, .void::before, .core { animation: none; }
-        body, .theme-toggle, .theme-toggle button { transition: none; }
+        body, .theme-toggle, .theme-toggle svg { transition: none; }
       }
     </style>
   </head>
   <body>
-    <main role="img" aria-label="A round void filled with slowly shifting blue, violet and green colour. Fine threads emerge from behind it, weave together, and become real flowing fabric with folds and sheen.">
-      <canvas id="cloth" aria-hidden="true"></canvas>
+    <main role="img" aria-label="A round void whose colour cycles through every colour of the rainbow. Dresses of all kinds — gowns, t-shirts, shirts, hoodies, jackets, kurtas, trousers, skirts and shorts — keep emerging from behind the circle and drifting outward.">
+      <canvas id="garments" aria-hidden="true"></canvas>
       <div class="void-wrap" id="voidWrap">
-        <div class="void" id="void">
+        <div class="void">
           <div class="core"></div>
           <div class="gloss"></div>
         </div>
       </div>
     </main>
 
-    <div class="theme-toggle" role="group" aria-label="Light or dark mode">
-      <button type="button" id="themeLight" aria-pressed="false" aria-label="Light mode">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-          <circle cx="12" cy="12" r="4"></circle>
-          <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path>
-        </svg>
-        <span>Light</span>
-      </button>
-      <button type="button" id="themeDark" aria-pressed="false" aria-label="Dark mode">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path>
-        </svg>
-        <span>Dark</span>
-      </button>
-    </div>
+    <button type="button" class="theme-toggle" id="themeToggle" aria-label="Switch to dark mode">
+      <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path>
+      </svg>
+      <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="4"></circle>
+        <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path>
+      </svg>
+    </button>
 
     <script>
       (function () {
         "use strict";
 
-        var canvas = document.getElementById("cloth");
+        var canvas = document.getElementById("garments");
         var ctx = canvas.getContext("2d");
         var wrap = document.getElementById("voidWrap");
-        var voidEl = document.getElementById("void");
-        var lightBtn = document.getElementById("themeLight");
-        var darkBtn = document.getElementById("themeDark");
+        var toggle = document.getElementById("themeToggle");
 
         var darkQuery = window.matchMedia("(prefers-color-scheme: dark)");
         var motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -283,291 +261,248 @@
         var reduced = motionQuery.matches;
 
         var W = 0, H = 0, cx = 0, cy = 0, R = 100;
-        var offX = 0, offY = 0, targetOffX = 0, targetOffY = 0;
-        var rippleStart = -1e9;
-        var lastFrame = 0;
         var rafId = null;
+        var lastFrame = 0;
 
-        /* ---------- helpers ---------- */
         function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
         function smoothstep(a, b, x) {
           var t = clamp((x - a) / (b - a), 0, 1);
           return t * t * (3 - 2 * t);
         }
-        function rand(seed) {
-          var x = Math.sin(seed * 127.1 + 311.7) * 43758.5453;
-          return x - Math.floor(x);
+
+        /* ---------------------------------------------------------------
+           Garment silhouettes, drawn in a local box about 100 x 110.
+           Each entry: outline path + detail strokes, so every kind of
+           dress reads as itself — gown, tee, shirt, hoodie, jacket,
+           kurta, sweater, trousers, skirt, shorts.
+           --------------------------------------------------------------- */
+        function path(pts) {
+          ctx.beginPath();
+          for (var i = 0; i < pts.length; i++) {
+            var p = pts[i];
+            if (p[0] === "M") ctx.moveTo(p[1], p[2]);
+            else if (p[0] === "L") ctx.lineTo(p[1], p[2]);
+            else if (p[0] === "Q") ctx.quadraticCurveTo(p[1], p[2], p[3], p[4]);
+            else if (p[0] === "C") ctx.bezierCurveTo(p[1], p[2], p[3], p[4], p[5], p[6]);
+          }
+          ctx.closePath();
+        }
+        function line(x1, y1, x2, y2) {
+          ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+        }
+        function curve(x1, y1, cxp, cyp, x2, y2) {
+          ctx.beginPath(); ctx.moveTo(x1, y1);
+          ctx.quadraticCurveTo(cxp, cyp, x2, y2); ctx.stroke();
+        }
+        function dot(x, y, r) {
+          ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
         }
 
-        /* Cloth folds: one broad wave plus finer wrinkles, coherent across
-           neighbouring strands so the sheet drapes as one piece of fabric. */
-        function foldAt(t, u, time) {
-          return Math.sin(t * 4.2 + u * 3.4 - time * 0.6)
-               + 0.38 * Math.sin(t * 9.1 - u * 5.2 + time * 0.45)
-               + 0.18 * Math.sin(t * 17.0 + u * 9.0 - time * 0.8);
-        }
-
-        /* ---------- the thread fan ----------
-           Warp strands leave from behind the circle and fan out and down.
-           Near the circle they are single strings; further out cross-threads
-           (weft) stitch them into a weave; further still the weave fills in
-           solid and becomes real fabric — folded, shaded, with a sheen. */
-        var N = 76;          // warp strands
-        var SEG = 46;        // points along each strand
-        var strands = [];
-        for (var i = 0; i < N; i++) {
-          var t = (i / (N - 1)) * 2 - 1;              // -1 (left) .. 1 (right)
-          strands.push({
-            t: t,
-            angle: Math.PI / 2 + t * 1.92,            // fan around straight-down
-            phase: rand(i + 1) * Math.PI * 2,
-            lenJitter: 0.97 + rand(i + 40) * 0.07,
-            bucket: Math.min(15, Math.floor(((t + 1) / 2) * 16))
-          });
-        }
-
-        /* Loose strings curling out above the circle — not yet fabric. */
-        var loose = [];
-        for (var k = 0; k < 16; k++) {
-          var lt = (k / 15) * 2 - 1;
-          loose.push({
-            angle: -Math.PI / 2 + lt * 1.35,
-            curl: (lt >= 0 ? 1 : -1) * (0.35 + rand(k + 90) * 0.55),
-            len: 1.5 + rand(k + 120) * 1.5,           // in multiples of R
-            phase: rand(k + 150) * Math.PI * 2,
-            hueT: lt
-          });
-        }
-
-        /* Point store: pts[strand][segment] = [x, y, stage] where
-           stage = distance past the circle's edge, in units of R. */
-        var pts = [];
-        for (var a = 0; a < N; a++) {
-          var row = [];
-          for (var b = 0; b <= SEG; b++) row.push([0, 0, 0]);
-          pts.push(row);
-        }
-
-        function strandLength(angle) {
-          /* Distance from the centre to just past the viewport edge. */
-          var dx = Math.cos(angle), dy = Math.sin(angle);
-          var tx = dx > 0.001 ? (W + 70 - cx) / dx
-                 : dx < -0.001 ? (-70 - cx) / dx : Infinity;
-          var ty = dy > 0.001 ? (H + 70 - cy) / dy
-                 : dy < -0.001 ? (-70 - cy) / dy : Infinity;
-          return Math.min(tx, ty);
-        }
-
-        function computePoints(time, ripple) {
-          var r0 = R * 0.3; // strands begin hidden behind the circle
-          for (var i = 0; i < N; i++) {
-            var s = strands[i];
-            var L = strandLength(s.angle) * s.lenJitter;
-            var cosA = Math.cos(s.angle), sinA = Math.sin(s.angle);
-            var perpX = -sinA, perpY = cosA;
-            for (var j = 0; j <= SEG; j++) {
-              var u = j / SEG;
-              var r = r0 + u * L + Math.sin(time * 0.45 + s.t * 3.1) * 3 * u;
-              var amp = (2.5 + 17 * Math.pow(u, 1.7)) * (1 + ripple * u);
-              var disp = foldAt(s.t, u, time) * amp;
-              var droop = Math.pow(u, 2.2) * Math.abs(s.t) * H * 0.1;
-              var p = pts[i][j];
-              p[0] = cx + offX + cosA * r + perpX * disp;
-              p[1] = cy + offY + sinA * r + perpY * disp + droop;
-              p[2] = (r - R) / R;
+        var GARMENTS = [
+          { /* gown */
+            outline: [["M",-13,-50],["Q",0,-40,13,-50],["L",11,-16],["C",20,4,36,28,44,50],
+                      ["Q",0,60,-44,50],["C",-36,28,-20,4,-11,-16]],
+            details: function () {
+              curve(-11, -16, 0, -11, 11, -16);            // waist
+              curve(-26, 18, -30, 34, -34, 50);            // skirt folds
+              curve(0, 0, 0, 26, 0, 55);
+              curve(26, 18, 30, 34, 34, 50);
+              line(-13, -50, -13, -38); line(13, -50, 13, -38); // straps
+            }
+          },
+          { /* t-shirt */
+            outline: [["M",-14,-44],["L",-30,-38],["L",-50,-16],["L",-34,-4],["L",-27,-13],
+                      ["L",-27,44],["Q",0,50,27,44],["L",27,-13],["L",34,-4],["L",50,-16],
+                      ["L",30,-38],["L",14,-44],["Q",0,-34,-14,-44]],
+            details: function () {
+              curve(-14, -44, 0, -33, 14, -44);            // collar
+              line(-27, 36, 27, 36);                       // hem
+              line(-46, -19, -32, -8); line(46, -19, 32, -8); // sleeve hems
+            }
+          },
+          { /* shirt */
+            outline: [["M",-12,-48],["L",-30,-42],["L",-42,26],["L",-30,30],["L",-26,-8],
+                      ["L",-26,48],["Q",0,54,26,48],["L",26,-8],["L",30,30],["L",42,26],
+                      ["L",30,-42],["L",12,-48],["L",0,-36]],
+            details: function () {
+              line(-12, -48, 0, -36); line(12, -48, 0, -36); // collar
+              line(0, -36, 0, 50);                          // placket
+              dot(0, -22, 1.8); dot(0, -6, 1.8); dot(0, 10, 1.8); dot(0, 26, 1.8);
+              line(-40, 18, -29, 22); line(40, 18, 29, 22); // cuffs
+              ctx.strokeRect(-20, -18, 13, 12);             // pocket
+            }
+          },
+          { /* hoodie */
+            outline: [["M",-16,-38],["Q",-18,-56,0,-56],["Q",18,-56,16,-38],["L",30,-34],
+                      ["L",42,24],["L",30,28],["L",27,-4],["L",27,46],["Q",0,52,-27,46],
+                      ["L",-27,-4],["L",-30,28],["L",-42,24],["L",-30,-34]],
+            details: function () {
+              curve(-16, -38, 0, -26, 16, -38);             // hood opening
+              line(-5, -30, -7, -14); line(5, -30, 7, -14); // drawstrings
+              dot(-7, -12, 2); dot(7, -12, 2);
+              path([["M",-17,44],["L",-12,20],["L",12,20],["L",17,44]]); // kangaroo pocket
+              ctx.stroke();
+              line(-27, 38, 27, 38);
+            }
+          },
+          { /* jacket / coat */
+            outline: [["M",-13,-50],["L",-31,-44],["L",-43,28],["L",-31,32],["L",-27,-6],
+                      ["L",-28,52],["Q",0,58,28,52],["L",27,-6],["L",31,32],["L",43,28],
+                      ["L",31,-44],["L",13,-50],["L",0,-30]],
+            details: function () {
+              line(-13, -50, 0, -30); line(13, -50, 0, -30); // lapels
+              line(-13, -50, -6, -18); line(13, -50, 6, -18);
+              line(0, -30, 0, 54);                           // opening
+              dot(-7, -8, 2); dot(7, -8, 2); dot(-7, 10, 2); dot(7, 10, 2);
+              line(-28, 24, 28, 24);                         // belt line
+            }
+          },
+          { /* kurta */
+            outline: [["M",-12,-50],["L",-29,-44],["L",-40,20],["L",-29,24],["L",-25,-6],
+                      ["L",-24,54],["Q",0,60,24,54],["L",25,-6],["L",29,24],["L",40,20],
+                      ["L",29,-44],["L",12,-50],["Q",0,-42,-12,-50]],
+            details: function () {
+              curve(-12, -50, 0, -41, 12, -50);              // neck
+              line(0, -44, 0, -16);                          // placket
+              dot(0, -36, 1.7); dot(0, -26, 1.7);
+              line(-14, -6, 14, -6);                         // chest band
+              curve(-24, 44, 0, 50, 24, 44);                 // hem
+            }
+          },
+          { /* sweater */
+            outline: [["M",-14,-44],["L",-31,-38],["L",-43,24],["L",-31,28],["L",-27,-6],
+                      ["L",-27,42],["Q",0,48,27,42],["L",27,-6],["L",31,28],["L",43,24],
+                      ["L",31,-38],["L",14,-44],["Q",0,-36,-14,-44]],
+            details: function () {
+              curve(-14, -44, 0, -35, 14, -44);
+              curve(-14, -40, 0, -31, 14, -40);              // ribbed collar
+              line(-27, 32, 27, 32); line(-27, 37, 27, 37);  // ribbed hem
+              line(-41, 16, -30, 20); line(41, 16, 30, 20);  // cuffs
+            }
+          },
+          { /* trousers */
+            outline: [["M",-27,-50],["L",27,-50],["L",23,52],["L",7,52],["L",0,-6],
+                      ["L",-7,52],["L",-23,52]],
+            details: function () {
+              line(-27, -38, 27, -38);                       // waistband
+              line(0, -38, 0, -12);                          // fly
+              curve(-27, -34, -16, -28, -14, -18);           // pockets
+              curve(27, -34, 16, -28, 14, -18);
+              line(-22, 44, -8, 44); line(8, 44, 22, 44);    // hems
+            }
+          },
+          { /* skirt */
+            outline: [["M",-21,-44],["L",21,-44],["C",30,-12,40,18,46,44],
+                      ["Q",0,56,-46,44],["C",-40,18,-30,-12,-21,-44]],
+            details: function () {
+              line(-21, -34, 21, -34);                       // waistband
+              curve(-12, -32, -20, 8, -26, 48);              // pleats
+              curve(0, -32, 0, 10, 0, 52);
+              curve(12, -32, 20, 8, 26, 48);
+            }
+          },
+          { /* shorts */
+            outline: [["M",-28,-42],["L",28,-42],["L",32,26],["L",8,26],["L",0,-2],
+                      ["L",-8,26],["L",-32,26]],
+            details: function () {
+              line(-28, -30, 28, -30);                       // waistband
+              line(0, -30, 0, -8);
+              curve(-28, -26, -17, -20, -15, -10);           // pockets
+              curve(28, -26, 17, -20, 15, -10);
+              line(-31, 18, -9, 18); line(9, 18, 31, 18);    // hems
             }
           }
+        ];
+
+        /* ---------------------------------------------------------------
+           The stream: garments are born hidden behind the circle, drift
+           outward in every direction, grow as they come out, sway
+           gently, then fade away — and the next kind takes their place.
+           --------------------------------------------------------------- */
+        var COUNT = 15;
+        var items = [];
+        var typeCursor = 0;
+
+        function nextType() {
+          /* Cycle through every kind, shuffled a little so neighbours differ. */
+          typeCursor = (typeCursor + 3) % GARMENTS.length;
+          return typeCursor;
         }
 
-        function hueFor(t, stage, time) {
-          /* Violet on the left, blue in the middle, green on the right,
-             drifting slowly like oil on water. */
-          return 210 - t * 56 + Math.sin(time * 0.35 + stage * 0.9 + t * 2.2) * 13;
+        function spawn(item, progress) {
+          item.type = nextType();
+          item.angle = Math.random() * Math.PI * 2;
+          item.hue = Math.floor(Math.random() * 360);
+          item.progress = progress;
+          item.speed = 0.030 + Math.random() * 0.022;   // full trip in ~20-33s
+          item.size = 0.78 + Math.random() * 0.5;
+          item.swayPhase = Math.random() * Math.PI * 2;
+          item.tilt = (Math.random() - 0.5) * 0.22;
+          return item;
         }
 
-        /* ---------- drawing ---------- */
-        function drawFabricShadow() {
-          /* One soft shadow under the solid part of the cloth, so the fabric
-             sits above the background instead of printed on it. */
-          var jStart = 22;
-          ctx.beginPath();
-          ctx.moveTo(pts[0][jStart][0], pts[0][jStart][1]);
-          for (var j = jStart + 1; j <= SEG; j++) ctx.lineTo(pts[0][j][0], pts[0][j][1]);
-          for (var i = 1; i < N; i++) ctx.lineTo(pts[i][SEG][0], pts[i][SEG][1]);
-          for (var j2 = SEG - 1; j2 >= jStart; j2--) ctx.lineTo(pts[N - 1][j2][0], pts[N - 1][j2][1]);
-          /* Top edge follows the cloth's own arc around the circle. */
-          for (var i2 = N - 2; i2 >= 0; i2--) ctx.lineTo(pts[i2][jStart][0], pts[i2][jStart][1]);
-          ctx.closePath();
-          ctx.shadowColor = "rgba(24, 18, 64, 0.22)";
-          ctx.shadowBlur = 30;
-          ctx.shadowOffsetY = 14;
-          ctx.fillStyle = dark ? "rgba(24, 18, 64, 0.10)" : "rgba(24, 18, 64, 0.05)";
+        for (var i = 0; i < COUNT; i++) {
+          /* Stagger the first stream so the circle is already surrounded. */
+          items.push(spawn({}, (i / COUNT) + Math.random() * 0.04));
+        }
+
+        function drawGarment(item, time) {
+          var p = item.progress;
+          var maxDist = Math.max(W, H) * 0.62;
+          var dist = R * 0.35 + p * maxDist;
+          var x = cx + Math.cos(item.angle) * dist;
+          var y = cy + Math.sin(item.angle) * dist;
+
+          /* Fade in as it slips out from behind the circle, out at the end. */
+          var alpha = smoothstep(R * 0.72, R * 1.25, dist) * (1 - smoothstep(0.82, 1, p));
+          if (alpha < 0.01) return;
+
+          var base = clamp(Math.min(W, H) * 0.16, 64, 118);
+          var scale = (base / 100) * item.size * (0.45 + 0.75 * smoothstep(0, 0.55, p));
+          var sway = Math.sin(time * 0.7 + item.swayPhase) * 0.09;
+          var bob = Math.sin(time * 0.9 + item.swayPhase * 1.7) * 5;
+
+          ctx.save();
+          ctx.translate(x, y + bob);
+          ctx.rotate(item.tilt + sway);
+          ctx.scale(scale, scale);
+          ctx.globalAlpha = alpha;
+
+          var g = GARMENTS[item.type];
+          var light = dark ? 62 : 54;
+          var grad = ctx.createLinearGradient(0, -56, 0, 58);
+          grad.addColorStop(0, "hsl(" + item.hue + ",82%," + (light + 12) + "%)");
+          grad.addColorStop(1, "hsl(" + item.hue + ",78%," + (light - 8) + "%)");
+
+          ctx.shadowColor = dark ? "rgba(0,0,0,0.55)" : "rgba(30,30,70,0.20)";
+          ctx.shadowBlur = 14 / scale;
+          ctx.shadowOffsetY = 6 / scale;
+          path(g.outline);
+          ctx.fillStyle = grad;
           ctx.fill();
           ctx.shadowColor = "transparent";
           ctx.shadowBlur = 0;
           ctx.shadowOffsetY = 0;
-        }
 
-        function drawFabric(time) {
-          /* The cloth itself: nearly solid once woven, shaded by its folds —
-             bright on the crests, deep in the troughs — with a slow sheen
-             travelling across it and a faint checker from the weave. */
-          for (var i = 0; i < N - 1; i++) {
-            var tAvg = (strands[i].t + strands[i + 1].t) / 2;
-            var edgeFade = 1 - smoothstep(0.82, 1.0, Math.abs(tAvg)) * 0.55;
-            for (var j = 4; j < SEG; j++) {
-              var stage = pts[i][j][2];
-              var fill = smoothstep(0.35, 1.6, stage);
-              if (fill < 0.012) continue;
-              var u = j / SEG;
-              var shade = clamp(foldAt(tAvg, u, time) / 1.56, -1, 1);
-              var sheen = Math.pow(Math.max(0, Math.sin(tAvg * 2.2 - time * 0.25 + u * 1.5)), 3) * 11;
-              var checker = (((i + j) % 2) === 0 ? 0.9 : -0.9) * fill;
-              var hue = hueFor(tAvg, stage, time);
-              var light = (dark ? 45 : 53) + shade * 14 + sheen + checker;
-              var sat = 76 - Math.abs(shade) * 10;
-              var alpha = fill * edgeFade * 0.95;
-              ctx.fillStyle = "hsla(" + hue + "," + sat + "%," + light + "%," + alpha + ")";
-              var vx = [pts[i][j][0], pts[i + 1][j][0], pts[i + 1][j + 1][0], pts[i][j + 1][0]];
-              var vy = [pts[i][j][1], pts[i + 1][j][1], pts[i + 1][j + 1][1], pts[i][j + 1][1]];
-              var mx = (vx[0] + vx[1] + vx[2] + vx[3]) / 4;
-              var my = (vy[0] + vy[1] + vy[2] + vy[3]) / 4;
-              ctx.beginPath();
-              for (var q = 0; q < 4; q++) {
-                var ex = vx[q] - mx, ey = vy[q] - my;
-                var el = Math.sqrt(ex * ex + ey * ey) || 1;
-                var px = vx[q] + (ex / el) * 0.5;
-                var py = vy[q] + (ey / el) * 0.5;
-                if (q === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-              }
-              ctx.closePath();
-              ctx.fill();
-            }
-          }
-        }
+          ctx.lineJoin = "round";
+          ctx.lineCap = "round";
+          ctx.strokeStyle = "hsla(" + item.hue + ",70%," + (dark ? 84 : 30) + "%,0.55)";
+          ctx.lineWidth = 2.4;
+          path(g.outline);
+          ctx.stroke();
 
-        function drawWeft(time) {
-          /* Cross-threads: sparse stitches near the circle, then a dense
-             weave — alternating light and dark rows, over and under — that
-             stays visible in the finished fabric as its texture. */
-          var levels = 46;
-          for (var k = 0; k < levels; k++) {
-            var stage = 0.28 + k * 0.115;
-            var weave = smoothstep(0.25, 1.2, stage);
-            var soften = 1 - 0.35 * smoothstep(2.6, 4.6, stage);
-            var alpha = weave * soften * (dark ? 0.26 : 0.21);
-            if (alpha < 0.015) continue;
-            var hue = 208 + Math.sin(time * 0.3 + stage * 1.1) * 38;
-            var lightRow = (k % 2 === 0);
-            ctx.strokeStyle = "hsla(" + hue + "," + (lightRow ? 85 : 70) + "%," +
-              (lightRow ? (dark ? 80 : 74) : (dark ? 28 : 32)) + "%," + alpha + ")";
-            ctx.lineWidth = stage < 1.1 ? 1 : 1.3;
-            if (stage < 1.1) {
-              ctx.setLineDash([7, 10]);
-              ctx.lineDashOffset = -time * 14 - k * 3;
-            } else {
-              ctx.setLineDash([]);
-            }
-            ctx.beginPath();
-            var started = false;
-            for (var i = 0; i < N; i++) {
-              /* Find where this strand crosses the given stage. */
-              var row = pts[i];
-              var idx = -1;
-              for (var j = 0; j < SEG; j++) {
-                if (row[j][2] <= stage && row[j + 1][2] >= stage) { idx = j; break; }
-              }
-              if (idx < 0) { started = false; continue; }
-              var span = row[idx + 1][2] - row[idx][2] || 1;
-              var f = (stage - row[idx][2]) / span;
-              var x = row[idx][0] + (row[idx + 1][0] - row[idx][0]) * f;
-              var y = row[idx][1] + (row[idx + 1][1] - row[idx][1]) * f;
-              if (!started) { ctx.moveTo(x, y); started = true; }
-              else ctx.lineTo(x, y);
-            }
-            ctx.stroke();
-          }
-          ctx.setLineDash([]);
-        }
+          ctx.strokeStyle = dark ? "rgba(255,255,255,0.5)" : "rgba(20,20,60,0.34)";
+          ctx.fillStyle = ctx.strokeStyle;
+          ctx.lineWidth = 2;
+          g.details();
 
-        function drawWarp(time) {
-          /* The strings themselves, in bands: fine and bright near the circle,
-             settling into the fabric as its lengthwise threads — alternating
-             light and dark strands, like real warp yarn. */
-          var edges = [0, 8, 16, 24, 32, 39, SEG];
-          var bandAlpha = [0.7, 0.6, 0.44, 0.3, 0.22, 0.16];
-          for (var b = 0; b < 6; b++) {
-            var from = edges[b], to = edges[b + 1];
-            ctx.lineWidth = 1.15;
-            ctx.lineCap = "round";
-            for (var bucket = 0; bucket < 16; bucket++) {
-              var tAvg = (bucket / 15) * 2 - 1;
-              var hue = hueFor(tAvg, b * 0.9, time);
-              for (var parity = 0; parity < 2; parity++) {
-                var alpha = bandAlpha[b] + (dark ? 0.08 : 0);
-                var light = (dark ? 74 : 44) + (parity === 0 ? 7 : -7);
-                ctx.strokeStyle = "hsla(" + hue + ",88%," + light + "%," + alpha + ")";
-                ctx.beginPath();
-                for (var i = 0; i < N; i++) {
-                  if (strands[i].bucket !== bucket || (i % 2) !== parity) continue;
-                  ctx.moveTo(pts[i][from][0], pts[i][from][1]);
-                  for (var j = from + 1; j <= to; j++) {
-                    ctx.lineTo(pts[i][j][0], pts[i][j][1]);
-                  }
-                }
-                ctx.stroke();
-              }
-            }
-          }
-        }
-
-        function drawLoose(time) {
-          for (var k = 0; k < loose.length; k++) {
-            var s = loose[k];
-            var steps = 26;
-            var startX = cx + offX + Math.cos(s.angle) * R * 0.3;
-            var startY = cy + offY + Math.sin(s.angle) * R * 0.3;
-            var endAngle = s.angle + s.curl;
-            var endX = cx + offX + Math.cos(endAngle) * (R * 0.3 + s.len * R);
-            var endY = cy + offY + Math.sin(endAngle) * (R * 0.3 + s.len * R);
-            var hue = hueFor(s.hueT, 0.6, time);
-            var grad = ctx.createLinearGradient(startX, startY, endX, endY);
-            var base = dark ? "hsla(" + hue + ",88%,76%," : "hsla(" + hue + ",82%,42%,";
-            grad.addColorStop(0, base + (dark ? 0.65 : 0.62) + ")");
-            grad.addColorStop(1, base + "0)");
-            ctx.strokeStyle = grad;
-            ctx.lineWidth = 1.1;
-            ctx.lineCap = "round";
-            ctx.beginPath();
-            for (var j = 0; j <= steps; j++) {
-              var u = j / steps;
-              var ang = s.angle + s.curl * Math.pow(u, 1.5);
-              var r = R * 0.3 + u * s.len * R;
-              var sway = Math.sin(time * 0.6 + s.phase + u * 4.5) * 7 * u;
-              var x = cx + offX + Math.cos(ang) * r - Math.sin(ang) * sway;
-              var y = cy + offY + Math.sin(ang) * r + Math.cos(ang) * sway;
-              if (j === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-            }
-            ctx.stroke();
-          }
+          ctx.restore();
         }
 
         function draw(now) {
           var time = reduced ? 1.6 : now / 1000;
-          var ripple = 0;
-          if (!reduced) {
-            var elapsed = (now - rippleStart) / 1000;
-            if (elapsed < 2.2) {
-              ripple = Math.exp(-elapsed * 2.4) * Math.sin(elapsed * 9) * 0.9;
-            }
-          }
           ctx.clearRect(0, 0, W, H);
-          computePoints(time, ripple);
-          drawFabricShadow();
-          drawFabric(time);
-          drawWeft(time);
-          drawWarp(time);
-          drawLoose(time);
+          for (var i = 0; i < items.length; i++) drawGarment(items[i], time);
         }
 
         /* ---------- sizing ---------- */
@@ -581,20 +516,21 @@
           canvas.style.height = H + "px";
           ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
           cx = W / 2;
-          cy = H * 0.42;
+          cy = H * 0.46;
           R = wrap.offsetWidth / 2;
           if (reduced) draw(0);
         }
 
-        /* ---------- motion loop (capped near 30fps; the motion is slow) ---------- */
+        /* ---------- motion loop (capped near 30fps; the drift is slow) ---------- */
         function frame(now) {
           rafId = requestAnimationFrame(frame);
           if (now - lastFrame < 33) return;
+          var dt = Math.min(0.1, (now - lastFrame) / 1000 || 0.033);
           lastFrame = now;
-          offX += (targetOffX - offX) * 0.05;
-          offY += (targetOffY - offY) * 0.05;
-          wrap.style.transform =
-            "translate(calc(-50% + " + offX.toFixed(2) + "px), calc(-50% + " + offY.toFixed(2) + "px))";
+          for (var i = 0; i < items.length; i++) {
+            items[i].progress += items[i].speed * dt;
+            if (items[i].progress >= 1) spawn(items[i], 0);
+          }
           draw(now);
         }
 
@@ -602,52 +538,24 @@
           if (reduced) {
             if (rafId !== null) cancelAnimationFrame(rafId);
             rafId = null;
-            wrap.style.transform = "translate(-50%, -50%)";
             draw(0);
           } else if (rafId === null) {
+            lastFrame = performance.now();
             rafId = requestAnimationFrame(frame);
           }
         }
 
-        /* ---------- light / dark option ---------- */
+        /* ---------- light / dark: one button, the icon changes ---------- */
         function applyTheme() {
           dark = themeOverride ? themeOverride === "dark" : darkQuery.matches;
           document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
-          lightBtn.classList.toggle("active", !dark);
-          darkBtn.classList.toggle("active", dark);
-          lightBtn.setAttribute("aria-pressed", String(!dark));
-          darkBtn.setAttribute("aria-pressed", String(dark));
+          toggle.setAttribute("aria-label", dark ? "Switch to light mode" : "Switch to dark mode");
           if (reduced) draw(0);
         }
-        function chooseTheme(mode) {
-          themeOverride = mode;
+        toggle.addEventListener("click", function () {
+          themeOverride = dark ? "light" : "dark";
           applyTheme();
-        }
-        lightBtn.addEventListener("click", function () { chooseTheme("light"); });
-        darkBtn.addEventListener("click", function () { chooseTheme("dark"); });
-        /* Tapping the toggle should not send a ripple through the threads. */
-        [lightBtn, darkBtn].forEach(function (btn) {
-          btn.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
         });
-
-        /* ---------- interaction: gentle parallax, tap sends a ripple
-           through the threads ---------- */
-        window.addEventListener("pointermove", function (e) {
-          if (reduced) return;
-          targetOffX = (e.clientX / W - 0.5) * 22;
-          targetOffY = (e.clientY / H - 0.5) * 16;
-        }, { passive: true });
-
-        window.addEventListener("pointerdown", function () {
-          if (reduced) return;
-          rippleStart = performance.now();
-          if (voidEl.animate) {
-            voidEl.animate(
-              [{ transform: "scale(1)" }, { transform: "scale(1.045)" }, { transform: "scale(1)" }],
-              { duration: 650, easing: "ease-out" }
-            );
-          }
-        }, { passive: true });
 
         window.addEventListener("resize", resize);
         darkQuery.addEventListener("change", function () {
