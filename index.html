@@ -271,10 +271,13 @@
         }
 
         /* ---------------------------------------------------------------
-           Garment silhouettes, drawn in a local box about 100 x 110.
-           Each entry: outline path + detail strokes, so every kind of
-           dress reads as itself — gown, tee, shirt, hoodie, jacket,
-           kurta, sweater, trousers, skirt, shorts.
+           Realistic garments, drawn in a local box about 100 x 115.
+           Every piece is built like real clothing: a cloth-coloured
+           body with fold shading (dark creases, lit ridges), a woven
+           fabric texture, stitched seams and hems, and the details
+           that make it itself — collar, buttons, pockets, cuffs,
+           drawstrings, pleats, creases. Gown, t-shirt, shirt,
+           hoodie, jacket, kurta, sweater, trousers, skirt, shorts.
            --------------------------------------------------------------- */
         function path(pts) {
           ctx.beginPath();
@@ -298,120 +301,395 @@
           ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
         }
 
+        /* Current cloth colour while a garment is being drawn. */
+        var cur = { h: 210, s: 45, l: 40 };
+        function shade(dl, a) {
+          return "hsla(" + cur.h + "," + cur.s + "%," +
+            clamp(cur.l + dl, 4, 92) + "%," + (a == null ? 1 : a) + ")";
+        }
+        function thread() {
+          return cur.l > 58 ? "rgba(70,55,40,0.55)" : "rgba(255,255,255,0.62)";
+        }
+        function fillPts(pts, style) {
+          path(pts); ctx.fillStyle = style; ctx.fill();
+        }
+        function seam(x1, y1, x2, y2) {
+          ctx.lineWidth = 1.3; ctx.strokeStyle = "rgba(10,10,30,0.30)";
+          line(x1, y1, x2, y2);
+        }
+        function seamCurve(x1, y1, cxp, cyp, x2, y2) {
+          ctx.lineWidth = 1.3; ctx.strokeStyle = "rgba(10,10,30,0.30)";
+          curve(x1, y1, cxp, cyp, x2, y2);
+        }
+        function stitch(x1, y1, x2, y2) {
+          ctx.save();
+          ctx.setLineDash([3, 2.2]); ctx.lineWidth = 1.1;
+          ctx.strokeStyle = thread(); line(x1, y1, x2, y2);
+          ctx.restore();
+        }
+        function stitchCurve(x1, y1, cxp, cyp, x2, y2) {
+          ctx.save();
+          ctx.setLineDash([3, 2.2]); ctx.lineWidth = 1.1;
+          ctx.strokeStyle = thread(); curve(x1, y1, cxp, cyp, x2, y2);
+          ctx.restore();
+        }
+        /* A cloth wrinkle: shadowed crease with a lit edge beside it. */
+        function wrinkle(x1, y1, cxp, cyp, x2, y2, a) {
+          a = a || 0.16;
+          ctx.lineWidth = 2.6; ctx.strokeStyle = "rgba(10,10,30," + a + ")";
+          curve(x1, y1, cxp, cyp, x2, y2);
+          ctx.lineWidth = 1.7; ctx.strokeStyle = "rgba(255,255,255," + (a * 0.95) + ")";
+          curve(x1 + 1.6, y1, cxp + 1.6, cyp, x2 + 1.6, y2);
+        }
+        /* A real button: domed, lit from the top-left, four holes. */
+        function button(x, y, r) {
+          var g = ctx.createRadialGradient(x - r * 0.4, y - r * 0.4, r * 0.15, x, y, r);
+          g.addColorStop(0, shade(26));
+          g.addColorStop(0.55, shade(2));
+          g.addColorStop(1, shade(-24));
+          ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+          ctx.fillStyle = g; ctx.fill();
+          ctx.lineWidth = 0.7; ctx.strokeStyle = "rgba(10,10,30,0.45)"; ctx.stroke();
+          ctx.fillStyle = "rgba(10,10,30,0.55)";
+          dot(x - r * 0.34, y - r * 0.34, r * 0.16);
+          dot(x + r * 0.34, y - r * 0.34, r * 0.16);
+          dot(x - r * 0.34, y + r * 0.34, r * 0.16);
+          dot(x + r * 0.34, y + r * 0.34, r * 0.16);
+        }
+        /* Vertical ribbing for cuffs, collars and waistbands. */
+        function ribs(x, y, w, h, step) {
+          ctx.lineWidth = 1.1; ctx.strokeStyle = "rgba(10,10,30,0.20)";
+          for (var rx = x + step; rx < x + w - 1; rx += step) line(rx, y, rx, y + h);
+          ctx.strokeStyle = "rgba(255,255,255,0.16)";
+          for (var lx = x + step + 1.2; lx < x + w - 1; lx += step) line(lx, y, lx, y + h);
+        }
+
+        /* Woven-cloth texture, tiled over every garment. */
+        var weavePattern = (function () {
+          var c = document.createElement("canvas");
+          c.width = 4; c.height = 4;
+          var g = c.getContext("2d");
+          g.fillStyle = "rgba(255,255,255,0.55)"; g.fillRect(0, 0, 4, 1);
+          g.fillStyle = "rgba(0,0,20,0.55)"; g.fillRect(0, 2, 4, 1);
+          g.fillStyle = "rgba(255,255,255,0.35)"; g.fillRect(0, 0, 1, 4);
+          g.fillStyle = "rgba(0,0,20,0.35)"; g.fillRect(2, 0, 1, 4);
+          return ctx.createPattern(c, "repeat");
+        })();
+
         var GARMENTS = [
-          { /* gown */
-            outline: [["M",-13,-50],["Q",0,-40,13,-50],["L",11,-16],["C",20,4,36,28,44,50],
-                      ["Q",0,60,-44,50],["C",-36,28,-20,4,-11,-16]],
+          { /* gown — fitted bodice, sash waist, pleated flowing skirt */
+            folds: [-32, -20, -9, 3, 15, 27, 38], foldStrength: 0.30,
+            outline: [["M",-14,-48],["Q",-7,-40,0,-44],["Q",7,-40,14,-48],
+                      ["C",13,-34,11,-24,10,-15],["C",18,2,34,26,45,48],
+                      ["Q",22,58,0,54],["Q",-22,58,-45,48],
+                      ["C",-34,26,-18,2,-10,-15],["C",-11,-24,-13,-34,-14,-48]],
             details: function () {
-              curve(-11, -16, 0, -11, 11, -16);            // waist
-              curve(-26, 18, -30, 34, -34, 50);            // skirt folds
-              curve(0, 0, 0, 26, 0, 55);
-              curve(26, 18, 30, 34, 34, 50);
-              line(-13, -50, -13, -38); line(13, -50, 13, -38); // straps
+              ctx.lineWidth = 3; ctx.strokeStyle = shade(-10);   // straps
+              line(-13, -48, -12, -57); line(13, -48, 12, -57);
+              stitchCurve(-14, -47, 0, -37, 14, -47);            // neckline
+              seamCurve(-9, -42, -7, -28, -8, -17);              // bodice seams
+              seamCurve(9, -42, 7, -28, 8, -17);
+              fillPts([["M",-11,-18],["Q",0,-13,11,-18],["L",11,-8],
+                       ["Q",0,-3,-11,-8]], shade(-15, 0.92));    // sash
+              ctx.beginPath();                                    // sash knot
+              ctx.ellipse(0, -11, 4.2, 3.2, 0, 0, Math.PI * 2);
+              ctx.fillStyle = shade(-20); ctx.fill();
+              wrinkle(-6, -6, -18, 20, -31, 47, 0.20);           // skirt pleats
+              wrinkle(-2, -5, -8, 22, -15, 51, 0.18);
+              wrinkle(2, -5, 4, 24, 3, 52, 0.18);
+              wrinkle(6, -6, 16, 20, 27, 48, 0.20);
+              wrinkle(9, -8, 26, 16, 39, 42, 0.16);
+              wrinkle(-9, -8, -26, 16, -39, 42, 0.16);
+              stitchCurve(-43, 44, 0, 55, 43, 44);               // hem
             }
           },
-          { /* t-shirt */
-            outline: [["M",-14,-44],["L",-30,-38],["L",-50,-16],["L",-34,-4],["L",-27,-13],
-                      ["L",-27,44],["Q",0,50,27,44],["L",27,-13],["L",34,-4],["L",50,-16],
-                      ["L",30,-38],["L",14,-44],["Q",0,-34,-14,-44]],
+          { /* t-shirt — ribbed crew neck, stitched hems, soft wrinkles */
+            folds: [-19, -7, 6, 18], foldStrength: 0.16,
+            outline: [["M",-14,-45],["C",-22,-43,-28,-40,-32,-36],
+                      ["L",-50,-17],["Q",-51,-13,-47,-11],["L",-35,-3],
+                      ["Q",-31,-1,-29,-6],["L",-28,42],["Q",0,49,28,42],
+                      ["L",29,-6],["Q",31,-1,35,-3],["L",47,-11],
+                      ["Q",51,-13,50,-17],["L",32,-36],
+                      ["C",28,-40,22,-43,14,-45],["Q",0,-35,-14,-45]],
             details: function () {
-              curve(-14, -44, 0, -33, 14, -44);            // collar
-              line(-27, 36, 27, 36);                       // hem
-              line(-46, -19, -32, -8); line(46, -19, 32, -8); // sleeve hems
+              fillPts([["M",-13,-45],["Q",0,-35,13,-45],["Q",0,-39,-13,-45]],
+                      shade(-24, 0.9));                          // neck shadow
+              ctx.lineWidth = 4.6; ctx.strokeStyle = shade(-11); // ribbed collar
+              curve(-14, -45, 0, -34, 14, -45);
+              ctx.lineWidth = 1; ctx.strokeStyle = "rgba(10,10,30,0.25)";
+              for (var i = -3; i <= 3; i++) line(i * 3.6, -43.5 + Math.abs(i) * 0.9, i * 3.6, -39.5 + Math.abs(i) * 0.9);
+              seam(-14, -44, -31, -36); seam(14, -44, 31, -36);  // shoulder seams
+              stitch(-46, -15, -34, -6); stitch(46, -15, 34, -6); // sleeve hems
+              stitchCurve(-27, 37, 0, 44, 27, 37);               // bottom hem
+              stitchCurve(-27, 33.5, 0, 40.5, 27, 33.5);
+              wrinkle(-26, -4, -18, 4, -20, 16, 0.14);           // armpit creases
+              wrinkle(26, -4, 18, 4, 20, 16, 0.14);
+              wrinkle(-14, 20, -10, 30, -13, 40, 0.11);
+              wrinkle(15, 18, 11, 29, 14, 39, 0.11);
             }
           },
-          { /* shirt */
-            outline: [["M",-12,-48],["L",-30,-42],["L",-42,26],["L",-30,30],["L",-26,-8],
-                      ["L",-26,48],["Q",0,54,26,48],["L",26,-8],["L",30,30],["L",42,26],
-                      ["L",30,-42],["L",12,-48],["L",0,-36]],
+          { /* shirt — collar, button placket, pocket, cuffs */
+            folds: [-17, -6, 7, 18], foldStrength: 0.15,
+            outline: [["M",-12,-48],["L",-29,-43],["C",-34,-30,-39,2,-42,26],
+                      ["Q",-42,30,-38,31],["L",-31,32],["Q",-28,32,-27,28],
+                      ["L",-26,-6],["L",-26,46],["Q",0,53,26,46],["L",26,-6],
+                      ["L",27,28],["Q",28,32,31,32],["L",38,31],
+                      ["Q",42,30,42,26],["C",39,2,34,-30,29,-43],
+                      ["L",12,-48],["L",0,-35]],
             details: function () {
-              line(-12, -48, 0, -36); line(12, -48, 0, -36); // collar
-              line(0, -36, 0, 50);                          // placket
-              dot(0, -22, 1.8); dot(0, -6, 1.8); dot(0, 10, 1.8); dot(0, 26, 1.8);
-              line(-40, 18, -29, 22); line(40, 18, 29, 22); // cuffs
-              ctx.strokeRect(-20, -18, 13, 12);             // pocket
+              fillPts([["M",-3.6,-34],["L",3.6,-34],["L",3.6,49],["L",-3.6,49]],
+                      shade(7, 0.55));                           // placket
+              stitch(-3, -32, -3, 47); stitch(3, -32, 3, 47);
+              fillPts([["M",-12,-48],["L",0,-35],["L",-3,-27],["L",-16,-40]],
+                      shade(-9));                                // collar
+              fillPts([["M",12,-48],["L",0,-35],["L",3,-27],["L",16,-40]],
+                      shade(-13));
+              button(0, -22, 2.3); button(0, -6, 2.3); button(0, 10, 2.3);
+              button(0, 26, 2.3); button(0, 41, 2.3);
+              fillPts([["M",-21,-16],["L",-8,-16],["L",-8,-5],["L",-14.5,-1],
+                       ["L",-21,-5]], shade(-6, 0.75));          // chest pocket
+              stitch(-20, -15, -9, -15); stitch(-20, -15, -20, -5.5);
+              stitch(-9, -15, -9, -5.5);
+              seam(-13, -45, -28, -40); seam(13, -45, 28, -40);  // shoulders
+              fillPts([["M",-41.5,19],["L",-28,23],["L",-27.5,31],["L",-40,30]],
+                      shade(-8, 0.85));                          // cuffs
+              fillPts([["M",41.5,19],["L",28,23],["L",27.5,31],["L",40,30]],
+                      shade(-8, 0.85));
+              button(-34, 25, 1.8); button(34, 25, 1.8);
+              wrinkle(-24, -2, -17, 8, -19, 22, 0.12);
+              wrinkle(24, -2, 17, 8, 19, 22, 0.12);
+              wrinkle(-33, -18, -35, 0, -34, 16, 0.12);          // sleeve creases
+              wrinkle(33, -18, 35, 0, 34, 16, 0.12);
             }
           },
-          { /* hoodie */
-            outline: [["M",-16,-38],["Q",-18,-56,0,-56],["Q",18,-56,16,-38],["L",30,-34],
-                      ["L",42,24],["L",30,28],["L",27,-4],["L",27,46],["Q",0,52,-27,46],
-                      ["L",-27,-4],["L",-30,28],["L",-42,24],["L",-30,-34]],
+          { /* hoodie — hood, drawstrings, kangaroo pocket, ribbed trims */
+            folds: [-18, -6, 7, 19], foldStrength: 0.17,
+            outline: [["M",-16,-38],["Q",-18,-56,0,-56],["Q",18,-56,16,-38],
+                      ["L",30,-34],["C",35,-20,39,2,42,24],["Q",42,28,38,29],
+                      ["L",31,30],["Q",28,30,27,26],["L",27,44],
+                      ["Q",0,51,-27,44],["L",-27,26],["Q",-28,30,-31,30],
+                      ["L",-38,29],["Q",-42,28,-42,24],
+                      ["C",-39,2,-35,-20,-30,-34]],
             details: function () {
-              curve(-16, -38, 0, -26, 16, -38);             // hood opening
-              line(-5, -30, -7, -14); line(5, -30, 7, -14); // drawstrings
-              dot(-7, -12, 2); dot(7, -12, 2);
-              path([["M",-17,44],["L",-12,20],["L",12,20],["L",17,44]]); // kangaroo pocket
-              ctx.stroke();
-              line(-27, 38, 27, 38);
+              fillPts([["M",-15,-38],["Q",-16,-54,0,-55],["Q",16,-54,15,-38],
+                       ["Q",0,-29,-15,-38]], shade(-22, 0.92));  // hood interior
+              ctx.lineWidth = 3.4; ctx.strokeStyle = shade(-8);  // hood rim
+              curve(-15, -38, 0, -28, 15, -38);
+              ctx.lineWidth = 2.2;                               // drawstrings
+              ctx.strokeStyle = "rgba(10,10,30,0.35)";
+              curve(-4, -30, -6, -20, -7, -12); curve(4, -30, 6, -20, 7, -12);
+              ctx.strokeStyle = "rgba(245,245,248,0.92)";
+              curve(-4.8, -30, -6.8, -20, -7.8, -12);
+              curve(3.2, -30, 5.2, -20, 6.2, -12);
+              ctx.fillStyle = "rgba(90,90,105,0.95)";            // aglets
+              dot(-7.8, -10.5, 1.7); dot(6.2, -10.5, 1.7);
+              fillPts([["M",-17,43],["L",-12,19],["L",12,19],["L",17,43],
+                       ["Q",0,47,-17,43]], shade(-7, 0.8));      // kangaroo pocket
+              stitch(-15.5, 41, -11, 21); stitch(15.5, 41, 11, 21);
+              stitch(-11, 21, 11, 21);
+              seam(-12, 19, -17, 30); seam(12, 19, 17, 30);      // pocket openings
+              fillPts([["M",-27,35],["L",27,35],["L",27,44],["Q",0,51,-27,44]],
+                      shade(-9, 0.85));                          // ribbed hem
+              ribs(-26, 36, 52, 9, 4);
+              fillPts([["M",-41.5,17],["L",-28,21],["L",-27.5,29],["L",-40,28]],
+                      shade(-9, 0.85));                          // ribbed cuffs
+              fillPts([["M",41.5,17],["L",28,21],["L",27.5,29],["L",40,28]],
+                      shade(-9, 0.85));
+              wrinkle(-24, -2, -17, 6, -19, 18, 0.13);
+              wrinkle(24, -2, 17, 6, 19, 18, 0.13);
             }
           },
-          { /* jacket / coat */
-            outline: [["M",-13,-50],["L",-31,-44],["L",-43,28],["L",-31,32],["L",-27,-6],
-                      ["L",-28,52],["Q",0,58,28,52],["L",27,-6],["L",31,32],["L",43,28],
-                      ["L",31,-44],["L",13,-50],["L",0,-30]],
+          { /* jacket — lapels, shirt beneath, belt and buckle, pockets */
+            folds: [-18, -7, 8, 19], foldStrength: 0.16,
+            outline: [["M",-13,-50],["L",-31,-44],["C",-36,-30,-41,4,-43,28],
+                      ["Q",-43,32,-39,33],["L",-32,34],["Q",-29,34,-28,30],
+                      ["L",-27,-6],["L",-28,50],["Q",0,57,28,50],["L",27,-6],
+                      ["L",28,30],["Q",29,34,32,34],["L",39,33],
+                      ["Q",43,32,43,28],["C",41,4,36,-30,31,-44],
+                      ["L",13,-50],["L",0,-30]],
             details: function () {
-              line(-13, -50, 0, -30); line(13, -50, 0, -30); // lapels
-              line(-13, -50, -6, -18); line(13, -50, 6, -18);
-              line(0, -30, 0, 54);                           // opening
-              dot(-7, -8, 2); dot(7, -8, 2); dot(-7, 10, 2); dot(7, 10, 2);
-              line(-28, 24, 28, 24);                         // belt line
+              fillPts([["M",-9,-46],["L",9,-46],["L",0,-28]],
+                      "rgba(242,240,234,0.95)");                 // shirt beneath
+              fillPts([["M",-13,-50],["L",0,-30],["L",-7,-16],["L",-17,-38]],
+                      shade(-14));                               // lapels
+              fillPts([["M",13,-50],["L",0,-30],["L",7,-16],["L",17,-38]],
+                      shade(-18));
+              seam(0, -28, 0, 52);                               // front opening
+              button(-7, -6, 2.4); button(7, -6, 2.4);           // double-breasted
+              button(-7, 11, 2.4); button(7, 11, 2.4);
+              fillPts([["M",-27.5,21],["L",27.5,21],["L",27.5,30],["L",-27.5,30]],
+                      shade(-11, 0.9));                          // belt
+              stitch(-27, 23, 27, 23); stitch(-27, 28, 27, 28);
+              ctx.lineWidth = 2.2; ctx.strokeStyle = "rgba(214,182,112,0.95)";
+              ctx.strokeRect(-5.5, 21.5, 11, 8);                 // buckle
+              fillPts([["M",-24,36],["L",-11,36],["L",-11,41],["L",-24,41]],
+                      shade(-8, 0.85));                          // pocket flaps
+              fillPts([["M",11,36],["L",24,36],["L",24,41],["L",11,41]],
+                      shade(-8, 0.85));
+              stitch(-23, 39.5, -12, 39.5); stitch(12, 39.5, 23, 39.5);
+              fillPts([["M",-42.5,21],["L",-29,25],["L",-28.5,33],["L",-41,32]],
+                      shade(-9, 0.85));                          // cuffs
+              fillPts([["M",42.5,21],["L",29,25],["L",28.5,33],["L",41,32]],
+                      shade(-9, 0.85));
+              wrinkle(-34, -16, -36, 2, -35, 18, 0.12);
+              wrinkle(34, -16, 36, 2, 35, 18, 0.12);
+              wrinkle(-18, 34, -15, 42, -17, 49, 0.11);
+              wrinkle(18, 34, 15, 42, 17, 49, 0.11);
             }
           },
-          { /* kurta */
-            outline: [["M",-12,-50],["L",-29,-44],["L",-40,20],["L",-29,24],["L",-25,-6],
-                      ["L",-24,54],["Q",0,60,24,54],["L",25,-6],["L",29,24],["L",40,20],
-                      ["L",29,-44],["L",12,-50],["Q",0,-42,-12,-50]],
+          { /* kurta — mandarin collar, embroidered placket, side slits */
+            folds: [-17, -6, 6, 17], foldStrength: 0.17,
+            outline: [["M",-12,-50],["L",-29,-44],["C",-34,-30,-38,0,-40,20],
+                      ["Q",-40,24,-36,25],["L",-30,26],["Q",-27,26,-26,22],
+                      ["L",-25,-6],["L",-24,52],["Q",0,59,24,52],["L",25,-6],
+                      ["L",26,22],["Q",27,26,30,26],["L",36,25],
+                      ["Q",40,24,40,20],["C",38,0,34,-30,29,-44],
+                      ["L",12,-50],["Q",0,-42,-12,-50]],
             details: function () {
-              curve(-12, -50, 0, -41, 12, -50);              // neck
-              line(0, -44, 0, -16);                          // placket
-              dot(0, -36, 1.7); dot(0, -26, 1.7);
-              line(-14, -6, 14, -6);                         // chest band
-              curve(-24, 44, 0, 50, 24, 44);                 // hem
+              fillPts([["M",-12,-50],["Q",0,-42,12,-50],["L",12,-43],
+                       ["Q",0,-36,-12,-43]], shade(-12, 0.95));  // mandarin collar
+              fillPts([["M",-3.4,-42],["L",3.4,-42],["L",3.4,-8],["L",-3.4,-8]],
+                      shade(6, 0.5));                            // placket
+              button(0, -36, 1.9); button(0, -26, 1.9); button(0, -16, 1.9);
+              ctx.fillStyle = "rgba(255,222,150,0.85)";          // embroidery
+              for (var y = -40; y <= -6; y += 5.5) { dot(-6.5, y, 1.15); dot(6.5, y, 1.15); }
+              stitch(-9, -42, -9, -4); stitch(9, -42, 9, -4);
+              fillPts([["M",-39.5,13],["L",-27,17],["L",-26.5,25],["L",-38,24]],
+                      shade(-8, 0.85));                          // cuffs
+              fillPts([["M",39.5,13],["L",27,17],["L",26.5,25],["L",38,24]],
+                      shade(-8, 0.85));
+              seam(-24, 36, -23.6, 51); seam(24, 36, 23.6, 51);  // side slits
+              stitchCurve(-23, 47, 0, 54, 23, 47);               // hem
+              wrinkle(-15, 2, -12, 22, -14, 44, 0.13);
+              wrinkle(15, 2, 12, 22, 14, 44, 0.13);
+              wrinkle(-5, 8, -3, 26, -5, 48, 0.10);
+              wrinkle(5, 8, 3, 26, 5, 48, 0.10);
             }
           },
-          { /* sweater */
-            outline: [["M",-14,-44],["L",-31,-38],["L",-43,24],["L",-31,28],["L",-27,-6],
-                      ["L",-27,42],["Q",0,48,27,42],["L",27,-6],["L",31,28],["L",43,24],
-                      ["L",31,-38],["L",14,-44],["Q",0,-36,-14,-44]],
+          { /* sweater — cable knit, ribbed collar, cuffs and hem */
+            folds: [-18, -6, 7, 19], foldStrength: 0.15,
+            outline: [["M",-14,-44],["L",-31,-38],["C",-36,-24,-41,2,-43,24],
+                      ["Q",-43,28,-39,29],["L",-32,30],["Q",-29,30,-28,26],
+                      ["L",-27,-6],["L",-27,40],["Q",0,47,27,40],["L",27,-6],
+                      ["L",28,26],["Q",29,30,32,30],["L",39,29],
+                      ["Q",43,28,43,24],["C",41,2,36,-24,31,-38],
+                      ["L",14,-44],["Q",0,-36,-14,-44]],
             details: function () {
+              fillPts([["M",-13,-44],["Q",0,-36,13,-44],["Q",0,-38,-13,-44]],
+                      shade(-24, 0.9));                          // neck shadow
+              ctx.lineWidth = 5; ctx.strokeStyle = shade(-11);   // ribbed collar
               curve(-14, -44, 0, -35, 14, -44);
-              curve(-14, -40, 0, -31, 14, -40);              // ribbed collar
-              line(-27, 32, 27, 32); line(-27, 37, 27, 37);  // ribbed hem
-              line(-41, 16, -30, 20); line(41, 16, 30, 20);  // cuffs
+              ribs(-13, -44, 26, 5, 3.4);
+              [-16, 0, 16].forEach(function (x) {                // cable knit
+                ctx.lineWidth = 2.4; ctx.strokeStyle = "rgba(10,10,30,0.20)";
+                ctx.beginPath();
+                for (var y = -30; y <= 30; y += 4) {
+                  var xx = x + Math.sin(y * 0.32) * 2.6;
+                  if (y === -30) ctx.moveTo(xx, y); else ctx.lineTo(xx, y);
+                }
+                ctx.stroke();
+                ctx.lineWidth = 1.5; ctx.strokeStyle = "rgba(255,255,255,0.30)";
+                ctx.beginPath();
+                for (var y2 = -30; y2 <= 30; y2 += 4) {
+                  var xx2 = x + 1.6 + Math.sin(y2 * 0.32) * 2.6;
+                  if (y2 === -30) ctx.moveTo(xx2, y2); else ctx.lineTo(xx2, y2);
+                }
+                ctx.stroke();
+              });
+              fillPts([["M",-27,31],["L",27,31],["L",27,40],["Q",0,47,-27,40]],
+                      shade(-9, 0.85));                          // ribbed hem
+              ribs(-26, 32, 52, 9, 4);
+              fillPts([["M",-42.5,17],["L",-29,21],["L",-28.5,29],["L",-41,28]],
+                      shade(-9, 0.85));                          // ribbed cuffs
+              fillPts([["M",42.5,17],["L",29,21],["L",28.5,29],["L",41,28]],
+                      shade(-9, 0.85));
+              wrinkle(-24, -2, -18, 6, -20, 16, 0.12);
+              wrinkle(24, -2, 18, 6, 20, 16, 0.12);
             }
           },
-          { /* trousers */
-            outline: [["M",-27,-50],["L",27,-50],["L",23,52],["L",7,52],["L",0,-6],
-                      ["L",-7,52],["L",-23,52]],
+          { /* trousers — waistband, belt loops, pockets, pressed creases */
+            folds: [-20, -9, 9, 20], foldStrength: 0.18,
+            outline: [["M",-27,-50],["L",27,-50],["C",26,-20,24,20,22,52],
+                      ["L",7,52],["C",5,30,2,8,0,-4],["C",-2,8,-5,30,-7,52],
+                      ["L",-22,52],["C",-24,20,-26,-20,-27,-50]],
             details: function () {
-              line(-27, -38, 27, -38);                       // waistband
-              line(0, -38, 0, -12);                          // fly
-              curve(-27, -34, -16, -28, -14, -18);           // pockets
-              curve(27, -34, 16, -28, 14, -18);
-              line(-22, 44, -8, 44); line(8, 44, 22, 44);    // hems
+              fillPts([["M",-27,-50],["L",27,-50],["L",26.6,-38],["L",-26.6,-38]],
+                      shade(-10, 0.92));                         // waistband
+              stitch(-26.5, -40, 26.5, -40);
+              [-20, -7, 7, 20].forEach(function (x) {            // belt loops
+                fillPts([["M",x - 2,-51],["L",x + 2,-51],["L",x + 2,-39],
+                         ["L",x - 2,-39]], shade(-17));
+              });
+              button(0, -44, 2.4);
+              stitchCurve(0, -38, 3.5, -28, 1, -14);             // fly
+              seamCurve(-26, -36, -16, -31, -14, -19);           // pockets
+              seamCurve(26, -36, 16, -31, 14, -19);
+              stitchCurve(-25, -34, -16, -29, -14.5, -20);
+              stitchCurve(25, -34, 16, -29, 14.5, -20);
+              ctx.lineWidth = 2; ctx.strokeStyle = "rgba(255,255,255,0.34)";
+              line(-14.5, -16, -14.5, 46); line(14.5, -16, 14.5, 46); // creases
+              ctx.lineWidth = 1.4; ctx.strokeStyle = "rgba(10,10,30,0.22)";
+              line(-12.6, -16, -12.6, 46); line(16.4, -16, 16.4, 46);
+              wrinkle(-21, 8, -14, 11, -8, 8, 0.12);             // knee creases
+              wrinkle(8, 8, 14, 11, 21, 8, 0.12);
+              stitch(-21.6, 45, -7.6, 45); stitch(7.6, 45, 21.6, 45); // hems
             }
           },
-          { /* skirt */
+          { /* skirt — waistband and deep pleats fanning to a wavy hem */
+            folds: [-34, -24, -14, -4, 6, 16, 26, 36], foldStrength: 0.32,
             outline: [["M",-21,-44],["L",21,-44],["C",30,-12,40,18,46,44],
-                      ["Q",0,56,-46,44],["C",-40,18,-30,-12,-21,-44]],
+                      ["Q",23,55,0,51],["Q",-23,55,-46,44],
+                      ["C",-40,18,-30,-12,-21,-44]],
             details: function () {
-              line(-21, -34, 21, -34);                       // waistband
-              curve(-12, -32, -20, 8, -26, 48);              // pleats
-              curve(0, -32, 0, 10, 0, 52);
-              curve(12, -32, 20, 8, 26, 48);
+              fillPts([["M",-21,-44],["L",21,-44],["L",22.5,-33],["L",-22.5,-33]],
+                      shade(-12, 0.92));                         // waistband
+              stitch(-22, -35.5, 22, -35.5);
+              button(0, -38.5, 2.2);
+              wrinkle(-14, -31, -24, 6, -33, 45, 0.22);          // pleats
+              wrinkle(-7, -31, -12, 8, -17, 49, 0.20);
+              wrinkle(0, -31, 0, 10, 0, 50, 0.20);
+              wrinkle(7, -31, 12, 8, 17, 49, 0.20);
+              wrinkle(14, -31, 24, 6, 33, 45, 0.22);
+              stitchCurve(-44, 40, 0, 51, 44, 40);               // hem
             }
           },
-          { /* shorts */
-            outline: [["M",-28,-42],["L",28,-42],["L",32,26],["L",8,26],["L",0,-2],
-                      ["L",-8,26],["L",-32,26]],
+          { /* shorts — waistband, pockets, turned-up hems */
+            folds: [-20, -9, 9, 20], foldStrength: 0.18,
+            outline: [["M",-28,-42],["L",28,-42],["C",29,-18,31,4,32,26],
+                      ["L",8,26],["C",6,14,3,4,0,-2],["C",-3,4,-6,14,-8,26],
+                      ["L",-32,26],["C",-31,4,-29,-18,-28,-42]],
             details: function () {
-              line(-28, -30, 28, -30);                       // waistband
-              line(0, -30, 0, -8);
-              curve(-28, -26, -17, -20, -15, -10);           // pockets
-              curve(28, -26, 17, -20, 15, -10);
-              line(-31, 18, -9, 18); line(9, 18, 31, 18);    // hems
+              fillPts([["M",-28,-42],["L",28,-42],["L",28.4,-30],["L",-28.4,-30]],
+                      shade(-10, 0.92));                         // waistband
+              stitch(-28, -32.5, 28, -32.5);
+              [-20, -7, 7, 20].forEach(function (x) {            // belt loops
+                fillPts([["M",x - 2,-43],["L",x + 2,-43],["L",x + 2,-31],
+                         ["L",x - 2,-31]], shade(-17));
+              });
+              button(0, -36, 2.4);
+              stitchCurve(0, -30, 3.5, -20, 1, -8);              // fly
+              seamCurve(-27.5, -28, -17, -23, -15, -11);         // pockets
+              seamCurve(27.5, -28, 17, -23, 15, -11);
+              stitchCurve(-26.5, -26, -17, -21, -15.5, -12);
+              stitchCurve(26.5, -26, 17, -21, 15.5, -12);
+              fillPts([["M",-31.6,17],["L",-8.6,17],["L",-8,26],["L",-32,26]],
+                      shade(6, 0.55));                           // turned-up hems
+              fillPts([["M",8.6,17],["L",31.6,17],["L",32,26],["L",8,26]],
+                      shade(6, 0.55));
+              stitch(-31.4, 19.5, -8.8, 19.5); stitch(8.8, 19.5, 31.4, 19.5);
+              wrinkle(-20, -4, -16, 6, -18, 15, 0.13);
+              wrinkle(20, -4, 16, 6, 18, 15, 0.13);
             }
           }
+        ];
+
+        /* Real cloth colours — burgundy, denim, emerald, mustard… */
+        var PALETTE = [
+          [348, 52, 40], [212, 46, 38], [158, 42, 31], [40, 72, 46],
+          [16, 62, 44], [266, 34, 44], [192, 56, 34], [94, 30, 37],
+          [224, 42, 30], [330, 46, 47], [24, 48, 39], [174, 36, 40],
+          [44, 52, 52], [220, 14, 30], [202, 28, 54], [122, 24, 36],
+          [356, 58, 46], [258, 30, 52]
         ];
 
         /* ---------------------------------------------------------------
@@ -432,7 +710,7 @@
         function spawn(item, progress) {
           item.type = nextType();
           item.angle = Math.random() * Math.PI * 2;
-          item.hue = Math.floor(Math.random() * 360);
+          item.col = PALETTE[Math.floor(Math.random() * PALETTE.length)];
           item.progress = progress;
           item.speed = 0.030 + Math.random() * 0.022;   // full trip in ~20-33s
           item.size = 0.78 + Math.random() * 0.5;
@@ -457,26 +735,30 @@
           var alpha = smoothstep(R * 0.72, R * 1.25, dist) * (1 - smoothstep(0.82, 1, p));
           if (alpha < 0.01) return;
 
-          var base = clamp(Math.min(W, H) * 0.16, 64, 118);
+          var base = clamp(Math.min(W, H) * 0.17, 68, 126);
           var scale = (base / 100) * item.size * (0.45 + 0.75 * smoothstep(0, 0.55, p));
           var sway = Math.sin(time * 0.7 + item.swayPhase) * 0.09;
           var bob = Math.sin(time * 0.9 + item.swayPhase * 1.7) * 5;
+
+          var g = GARMENTS[item.type];
+          cur = { h: item.col[0], s: item.col[1], l: item.col[2] + (dark ? 10 : 0) };
 
           ctx.save();
           ctx.translate(x, y + bob);
           ctx.rotate(item.tilt + sway);
           ctx.scale(scale, scale);
           ctx.globalAlpha = alpha;
+          ctx.lineJoin = "round";
+          ctx.lineCap = "round";
 
-          var g = GARMENTS[item.type];
-          var light = dark ? 62 : 54;
-          var grad = ctx.createLinearGradient(0, -56, 0, 58);
-          grad.addColorStop(0, "hsl(" + item.hue + ",82%," + (light + 12) + "%)");
-          grad.addColorStop(1, "hsl(" + item.hue + ",78%," + (light - 8) + "%)");
-
-          ctx.shadowColor = dark ? "rgba(0,0,0,0.55)" : "rgba(30,30,70,0.20)";
-          ctx.shadowBlur = 14 / scale;
-          ctx.shadowOffsetY = 6 / scale;
+          /* Cloth body, lit from above, with a soft drop shadow. */
+          var grad = ctx.createLinearGradient(-30, -58, 24, 58);
+          grad.addColorStop(0, shade(13));
+          grad.addColorStop(0.45, shade(1));
+          grad.addColorStop(1, shade(-13));
+          ctx.shadowColor = dark ? "rgba(0,0,0,0.60)" : "rgba(35,35,80,0.28)";
+          ctx.shadowBlur = 18 / scale;
+          ctx.shadowOffsetY = 9 / scale;
           path(g.outline);
           ctx.fillStyle = grad;
           ctx.fill();
@@ -484,17 +766,65 @@
           ctx.shadowBlur = 0;
           ctx.shadowOffsetY = 0;
 
-          ctx.lineJoin = "round";
-          ctx.lineCap = "round";
-          ctx.strokeStyle = "hsla(" + item.hue + ",70%," + (dark ? 84 : 30) + "%,0.55)";
-          ctx.lineWidth = 2.4;
+          /* Everything that makes it cloth, clipped to the silhouette. */
+          ctx.save();
           path(g.outline);
-          ctx.stroke();
+          ctx.clip();
 
-          ctx.strokeStyle = dark ? "rgba(255,255,255,0.5)" : "rgba(20,20,60,0.34)";
-          ctx.fillStyle = ctx.strokeStyle;
-          ctx.lineWidth = 2;
+          /* Fold shading: a dark crease and a lit ridge at every fold. */
+          var stops = [[0, "rgba(8,8,28,0.34)"], [0.10, "rgba(8,8,28,0)"],
+                       [0.90, "rgba(8,8,28,0)"], [1, "rgba(8,8,28,0.36)"]];
+          g.folds.forEach(function (fx) {
+            var pos = (fx + 52) / 104, s = g.foldStrength;
+            stops.push([pos - 0.045, "rgba(255,255,255," + (s * 0.55) + ")"]);
+            stops.push([pos, "rgba(8,8,28," + s + ")"]);
+            stops.push([pos + 0.05, "rgba(255,255,255," + (s * 0.38) + ")"]);
+          });
+          stops.sort(function (a, b) { return a[0] - b[0]; });
+          var foldGrad = ctx.createLinearGradient(-52, 0, 52, 0);
+          stops.forEach(function (st) {
+            foldGrad.addColorStop(clamp(st[0], 0, 1), st[1]);
+          });
+          ctx.fillStyle = foldGrad;
+          ctx.fillRect(-55, -62, 110, 124);
+
+          /* Sheen sweeping down the cloth, light pooling at the top,
+             shadow gathering at the hem. */
+          var sheen = ctx.createLinearGradient(-52, -60, 52, 60);
+          sheen.addColorStop(0, "rgba(255,255,255,0.16)");
+          sheen.addColorStop(0.38, "rgba(255,255,255,0)");
+          sheen.addColorStop(0.72, "rgba(8,8,28,0.10)");
+          sheen.addColorStop(1, "rgba(8,8,28,0.20)");
+          ctx.fillStyle = sheen;
+          ctx.fillRect(-55, -62, 110, 124);
+
+          var pool = ctx.createRadialGradient(-16, -42, 4, -16, -42, 74);
+          pool.addColorStop(0, "rgba(255,255,255,0.20)");
+          pool.addColorStop(1, "rgba(255,255,255,0)");
+          ctx.fillStyle = pool;
+          ctx.fillRect(-55, -62, 110, 124);
+
+          /* Woven texture over the whole piece. */
+          ctx.globalAlpha = alpha * 0.045;
+          ctx.fillStyle = weavePattern;
+          ctx.fillRect(-55, -62, 110, 124);
+          ctx.globalAlpha = alpha;
+
+          /* Soft inner shadow so the edges roll away like real cloth. */
+          path(g.outline);
+          ctx.lineWidth = 7;
+          ctx.strokeStyle = "rgba(8,8,28,0.12)";
+          ctx.stroke();
+          ctx.restore();
+
+          /* Collar, buttons, pockets, stitching… */
           g.details();
+
+          /* A fine darker edge, not a cartoon outline. */
+          path(g.outline);
+          ctx.lineWidth = 1.5;
+          ctx.strokeStyle = shade(-28, 0.5);
+          ctx.stroke();
 
           ctx.restore();
         }
