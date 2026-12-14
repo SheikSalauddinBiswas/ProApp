@@ -5,7 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="data:," />
-    <title>Void Circle</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+    <title>Void Circle — Garments Production</title>
     <style>
       :root {
         --bg: #ffffff;
@@ -222,17 +225,461 @@
         .void, .void::before, .core { animation: none; }
         body, .theme-toggle, .theme-toggle svg { transition: none; }
       }
+
+      /* ===============================================================
+         Garments production menu — tap the circle and the sewing
+         department modules emerge from behind it, around the void.
+         =============================================================== */
+      :root {
+        --ink: #171b33;
+        --muted: #5b6284;
+        --chip-bg: rgba(255, 255, 255, 0.86);
+        --chip-border: rgba(30, 40, 90, 0.14);
+        --panel-bg: rgba(255, 255, 255, 0.92);
+        --ring: rgba(90, 80, 200, 0.30);
+        --menu-r: clamp(124px, 32vmin, 295px);
+        --skeleton: rgba(30, 40, 90, 0.10);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --ink: #eef0ff; --muted: #a6abd0;
+          --chip-bg: rgba(16, 18, 38, 0.86);
+          --chip-border: rgba(255, 255, 255, 0.16);
+          --panel-bg: rgba(13, 15, 34, 0.94);
+          --ring: rgba(170, 150, 255, 0.35);
+          --skeleton: rgba(255, 255, 255, 0.10);
+        }
+      }
+      :root[data-theme="light"] {
+        --ink: #171b33; --muted: #5b6284;
+        --chip-bg: rgba(255, 255, 255, 0.86);
+        --chip-border: rgba(30, 40, 90, 0.14);
+        --panel-bg: rgba(255, 255, 255, 0.92);
+        --ring: rgba(90, 80, 200, 0.30);
+        --skeleton: rgba(30, 40, 90, 0.10);
+      }
+      :root[data-theme="dark"] {
+        --ink: #eef0ff; --muted: #a6abd0;
+        --chip-bg: rgba(16, 18, 38, 0.86);
+        --chip-border: rgba(255, 255, 255, 0.16);
+        --panel-bg: rgba(13, 15, 34, 0.94);
+        --ring: rgba(170, 150, 255, 0.35);
+        --skeleton: rgba(255, 255, 255, 0.10);
+      }
+
+      body { font-family: "Plus Jakarta Sans", "Hind Siliguri", system-ui, sans-serif; }
+
+      /* The circle is now the menu button */
+      .void-wrap {
+        padding: 0; border: 0; background: none; cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+        transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1), margin-left 0.55s cubic-bezier(0.22, 1, 0.36, 1), margin-top 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+        z-index: 5;
+      }
+      .void-wrap:focus-visible { outline: 3px solid #7c5cff; outline-offset: 6px; border-radius: 50%; }
+      .void-wrap .void { display: block; }
+      .void-wrap .core, .void-wrap .gloss { display: block; }
+      body.menu-open { --size: clamp(118px, 29vmin, 252px); }
+      body.menu-open .void { box-shadow: inset 0 0 0 1px var(--void-rim), inset 0 16px 30px rgba(255,255,255,.28), inset 0 -22px 38px rgba(8,6,52,.42), 0 18px 48px var(--void-shadow), 0 0 0 10px rgba(124, 92, 255, 0.10); }
+
+      .hint {
+        position: fixed; left: 50%; top: calc(46% + 19vmin + 20px);
+        transform: translateX(-50%); z-index: 4; margin: 0;
+        display: flex; align-items: center; gap: 8px; white-space: nowrap;
+        font-family: "Hind Siliguri", sans-serif; font-size: 14.5px; font-weight: 600;
+        color: var(--muted); pointer-events: none;
+        transition: opacity 0.35s ease, transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      .hint .dot { width: 7px; height: 7px; border-radius: 50%; background: #7c5cff; animation: hintPulse 1.8s ease-in-out infinite; }
+      @keyframes hintPulse { 0%,100% { transform: scale(1); opacity: .55; } 50% { transform: scale(1.55); opacity: 1; } }
+      body.menu-open .hint { opacity: 0; }
+
+      /* Soft scrim so the menu reads over the drifting dresses */
+      .scrim {
+        position: fixed; inset: 0; z-index: 2; pointer-events: none; opacity: 0;
+        background: radial-gradient(circle at 50% 46%, transparent 0 26vmin, rgba(10, 8, 40, 0.10) 62vmin, rgba(10, 8, 40, 0.20) 100%);
+        transition: opacity 0.5s ease;
+      }
+      body.menu-open .scrim { opacity: 1; }
+
+      .orbit-menu { position: fixed; inset: 0; z-index: 6; pointer-events: none; transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1); }
+      .orbit-ring {
+        position: absolute; left: 50%; top: 46%;
+        width: calc(var(--menu-r) * 2); aspect-ratio: 1; border-radius: 50%;
+        border: 1.5px dashed var(--ring);
+        transform: translate(-50%, -50%) scale(0.55); opacity: 0;
+        transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
+      }
+      body.menu-open .orbit-ring { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+
+      .orbit-item {
+        position: absolute; left: 50%; top: 46%;
+        display: flex; align-items: center; gap: 11px;
+        width: max-content; max-width: 205px; padding: 11px 15px 11px 11px;
+        border-radius: 19px; border: 1px solid var(--chip-border);
+        background: var(--chip-bg); color: var(--ink); text-align: left; cursor: pointer;
+        box-shadow: 0 14px 34px rgba(18, 20, 60, 0.18);
+        backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+        font: inherit; opacity: 0; pointer-events: none; visibility: hidden;
+        transform: translate(-50%, -50%) scale(0.25);
+        transition: transform 0.6s cubic-bezier(0.2, 1.35, 0.32, 1) var(--delay, 0s),
+                    opacity 0.35s ease var(--delay, 0s),
+                    border-color 0.25s ease, box-shadow 0.25s ease,
+                    visibility 0s linear 0.7s;
+      }
+      body.menu-open .orbit-item {
+        opacity: 1; pointer-events: auto; visibility: visible;
+        transition: transform 0.6s cubic-bezier(0.2, 1.35, 0.32, 1) var(--delay, 0s),
+                    opacity 0.35s ease var(--delay, 0s),
+                    border-color 0.25s ease, box-shadow 0.25s ease,
+                    visibility 0s;
+        transform: translate(calc(-50% + var(--x) * var(--menu-r)), calc(-50% + var(--y) * var(--menu-r))) scale(1);
+      }
+      .orbit-item:hover { border-color: var(--accent); box-shadow: 0 18px 40px rgba(18, 20, 60, 0.24), 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+      .orbit-item:active { scale: 0.96; }
+      .orbit-item:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+      .orbit-item.active { border-color: var(--accent); box-shadow: 0 18px 40px rgba(18,20,60,.24), 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent); }
+      .orbit-icon {
+        flex: 0 0 auto; width: 40px; height: 40px; border-radius: 13px;
+        display: grid; place-items: center; color: #fff;
+        background: linear-gradient(145deg, var(--accent), color-mix(in srgb, var(--accent) 62%, #1b1040));
+        box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 8px 18px color-mix(in srgb, var(--accent) 40%, transparent);
+      }
+      .orbit-icon svg { width: 21px; height: 21px; }
+      .orbit-text { display: grid; gap: 1px; min-width: 0; }
+      .orbit-text strong { font-size: 14.5px; font-weight: 800; line-height: 1.18; letter-spacing: -0.01em; }
+      .orbit-text small { font-family: "Hind Siliguri", sans-serif; font-size: 12.5px; font-weight: 500; color: var(--muted); line-height: 1.25; }
+
+      /* ---------- Module panel (frontend preview) ---------- */
+      .module-panel {
+        position: fixed; z-index: 8; right: 20px; top: 50%;
+        width: min(372px, calc(100vw - 32px)); max-height: min(86vh, 720px); overflow: auto;
+        border-radius: 24px; border: 1px solid var(--chip-border);
+        background: var(--panel-bg); color: var(--ink);
+        box-shadow: 0 30px 70px rgba(10, 12, 44, 0.30);
+        backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+        padding: 22px 22px 18px;
+        opacity: 0; pointer-events: none;
+        transform: translate(28px, -50%) scale(0.97);
+        transition: opacity 0.4s ease, transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      body.panel-open .module-panel { opacity: 1; pointer-events: auto; transform: translate(0, -50%) scale(1); }
+      .panel-head { display: flex; align-items: flex-start; gap: 13px; }
+      .panel-icon { flex: 0 0 auto; width: 46px; height: 46px; border-radius: 15px; display: grid; place-items: center; color: #fff; background: linear-gradient(145deg, var(--panel-accent, #7c5cff), color-mix(in srgb, var(--panel-accent, #7c5cff) 60%, #1b1040)); }
+      .panel-icon svg { width: 24px; height: 24px; }
+      .panel-head h2 { margin: 1px 0 2px; font-size: 19px; font-weight: 800; letter-spacing: -0.015em; line-height: 1.2; }
+      .panel-head .bn { margin: 0; font-family: "Hind Siliguri", sans-serif; font-size: 13.5px; font-weight: 600; color: var(--panel-accent, #7c5cff); }
+      .panel-close {
+        margin-left: auto; flex: 0 0 auto; width: 34px; height: 34px; border-radius: 50%;
+        border: 1px solid var(--chip-border); background: transparent; color: var(--muted);
+        font-size: 17px; line-height: 1; cursor: pointer; display: grid; place-items: center;
+      }
+      .panel-close:hover { color: var(--ink); }
+      .panel-desc { margin: 14px 0 0; font-family: "Hind Siliguri", sans-serif; font-size: 14.5px; line-height: 1.65; color: var(--muted); }
+      .kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+      .kpi { border: 1px solid var(--chip-border); border-radius: 16px; padding: 12px 14px; }
+      .kpi b { display: block; font-size: 21px; font-weight: 800; letter-spacing: -0.02em; }
+      .kpi span { display: block; margin-top: 2px; font-size: 11.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+      .table-preview { margin-top: 16px; border: 1px solid var(--chip-border); border-radius: 16px; overflow: hidden; }
+      .table-preview .cols { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 14px; border-bottom: 1px solid var(--chip-border); }
+      .table-preview .cols span { font-size: 11px; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; color: var(--panel-accent, #7c5cff); background: color-mix(in srgb, var(--panel-accent, #7c5cff) 12%, transparent); padding: 4px 8px; border-radius: 999px; }
+      .skeleton { padding: 13px 14px 15px; display: grid; gap: 10px; }
+      .skeleton i { display: block; height: 11px; border-radius: 6px; background: var(--skeleton); }
+      .skeleton i:nth-child(1) { width: 92%; } .skeleton i:nth-child(2) { width: 76%; } .skeleton i:nth-child(3) { width: 84%; }
+      .panel-foot { margin: 15px 0 0; font-family: "Hind Siliguri", sans-serif; font-size: 12.5px; color: var(--muted); display: flex; align-items: center; gap: 7px; }
+      .panel-foot .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--panel-accent, #7c5cff); flex: 0 0 auto; }
+      .details-btn {
+        position: sticky; bottom: 0; z-index: 2;
+        margin-top: 16px; width: 100%; display: flex; align-items: center; justify-content: center; gap: 9px;
+        padding: 13px 18px; border: 0; border-radius: 15px; cursor: pointer; color: #fff;
+        font: inherit; font-size: 15px; font-weight: 800; letter-spacing: .01em;
+        background: linear-gradient(145deg, var(--panel-accent, #7c5cff), color-mix(in srgb, var(--panel-accent, #7c5cff) 58%, #1b1040));
+        box-shadow: 0 12px 26px color-mix(in srgb, var(--panel-accent, #7c5cff) 38%, transparent);
+        transition: transform .2s ease, box-shadow .2s ease;
+      }
+      .details-btn:hover { transform: translateY(-1px); }
+      .details-btn:active { transform: scale(.98); }
+      .details-btn:focus-visible { outline: 3px solid var(--panel-accent, #7c5cff); outline-offset: 2px; }
+      .details-btn .bn { font-family: "Hind Siliguri", sans-serif; font-weight: 600; opacity: .88; }
+      .details-btn svg { width: 18px; height: 18px; flex: 0 0 auto; }
+
+      /* ---------- Full details page (opens from the summary panel) ---------- */
+      .theme-toggle { z-index: 40; }
+      .details-page {
+        position: fixed; inset: 0; z-index: 20; overflow-y: auto; overscroll-behavior: contain;
+        background: var(--bg); color: var(--ink);
+        opacity: 0; pointer-events: none; visibility: hidden;
+        transform: translateY(18px);
+        transition: opacity .38s ease, transform .45s cubic-bezier(.22,1,.36,1), visibility 0s linear .45s;
+        padding-bottom: calc(34px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+      }
+      body.details-open .details-page { opacity: 1; pointer-events: auto; visibility: visible; transform: none; transition: opacity .38s ease, transform .45s cubic-bezier(.22,1,.36,1), visibility 0s; }
+      .details-inner { max-width: 1180px; margin: 0 auto; padding: 0 22px; }
+      .details-top {
+        position: sticky; top: 0; z-index: 5;
+        background: color-mix(in srgb, var(--bg) 86%, transparent);
+        backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+        border-bottom: 1px solid var(--chip-border);
+      }
+      .details-top .details-inner {
+        display: flex; align-items: center; gap: 14px;
+        padding-top: calc(env(safe-area-inset-top, 0px) + 14px); padding-bottom: 14px; padding-right: 76px;
+      }
+      .back-btn {
+        flex: 0 0 auto; display: inline-flex; align-items: center; gap: 7px;
+        padding: 9px 15px 9px 11px; border-radius: 999px; cursor: pointer;
+        border: 1px solid var(--chip-border); background: var(--chip-bg); color: var(--ink);
+        font: inherit; font-size: 13.5px; font-weight: 800;
+      }
+      .back-btn svg { width: 16px; height: 16px; }
+      .back-btn:hover { border-color: var(--details-accent, #7c5cff); }
+      .back-btn:focus-visible { outline: 3px solid var(--details-accent, #7c5cff); outline-offset: 2px; }
+      .details-heading { display: flex; align-items: center; gap: 13px; min-width: 0; }
+      .details-heading .panel-icon { background: linear-gradient(145deg, var(--details-accent, #7c5cff), color-mix(in srgb, var(--details-accent, #7c5cff) 60%, #1b1040)); }
+      .details-heading h2 { margin: 0; font-size: clamp(19px, 3.4vw, 27px); font-weight: 800; letter-spacing: -.02em; line-height: 1.15; }
+      .details-heading p { margin: 2px 0 0; font-family: "Hind Siliguri", sans-serif; font-size: 14px; font-weight: 600; color: var(--details-accent, #7c5cff); }
+      .details-hero { padding: 26px 0 4px; }
+      .details-hero .desc { margin: 0; max-width: 760px; font-family: "Hind Siliguri", sans-serif; font-size: 16px; line-height: 1.7; color: var(--muted); }
+      .filter-bar { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+      .filter-bar label { display: grid; gap: 5px; font-size: 11px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+      .filter-bar input, .filter-bar select {
+        font: inherit; font-size: 14px; font-weight: 600; color: var(--ink);
+        background: var(--chip-bg); border: 1px solid var(--chip-border); border-radius: 12px; padding: 10px 12px;
+        color-scheme: inherit;
+      }
+      .filter-bar input:focus-visible, .filter-bar select:focus-visible { outline: 3px solid var(--details-accent, #7c5cff); outline-offset: 1px; }
+      .details-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 22px; }
+      .details-kpis .kpi { background: var(--panel-bg); padding: 16px; }
+      .details-kpis .kpi b { font-size: 26px; }
+      .details-kpis .kpi small { display: block; margin-top: 5px; font-family: "Hind Siliguri", sans-serif; font-size: 12.5px; color: var(--muted); line-height: 1.4; }
+      .details-section { margin-top: 30px; }
+      .details-section > h3 { margin: 0 0 4px; font-size: 19px; font-weight: 800; letter-spacing: -.015em; }
+      .details-section > h3 .bn { font-family: "Hind Siliguri", sans-serif; font-size: 14.5px; font-weight: 600; color: var(--details-accent, #7c5cff); margin-left: 8px; }
+      .details-section > p { margin: 0 0 14px; font-family: "Hind Siliguri", sans-serif; font-size: 14px; line-height: 1.6; color: var(--muted); max-width: 760px; }
+      .chart-card, .details-table-wrap, .breakdown-card {
+        border: 1px solid var(--chip-border); border-radius: 20px; background: var(--panel-bg);
+      }
+      .chart-card { padding: 20px 20px 14px; }
+      .chart-legend { display: flex; flex-wrap: wrap; gap: 16px; font-size: 12.5px; font-weight: 700; color: var(--muted); margin-bottom: 14px; }
+      .chart-legend i { display: inline-block; width: 22px; height: 10px; border-radius: 3px; margin-right: 7px; vertical-align: -1px; background: var(--skeleton); }
+      .chart-legend .target i { height: 0; border-top: 2.5px dashed var(--details-accent, #7c5cff); border-radius: 0; background: none; vertical-align: middle; }
+      .chart-bars { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; align-items: end; gap: clamp(5px, 1.4vw, 14px); height: 180px; border-bottom: 1.5px solid var(--chip-border); padding: 0 4px; position: relative; }
+      .chart-bars::before { content: ""; position: absolute; left: 0; right: 0; top: 22%; border-top: 2.5px dashed var(--details-accent, #7c5cff); opacity: .65; }
+      .chart-bars i { display: block; border-radius: 7px 7px 0 0; background: var(--skeleton); }
+      .chart-labels { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: clamp(5px, 1.4vw, 14px); padding: 8px 4px 2px; }
+      .chart-labels span { text-align: center; font-size: 11px; font-weight: 700; color: var(--muted); overflow-wrap: anywhere; }
+      .details-table-wrap { overflow: hidden; }
+      .details-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+      .details-table th { text-align: left; font-size: 11px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--details-accent, #7c5cff); background: color-mix(in srgb, var(--details-accent, #7c5cff) 9%, transparent); padding: 12px 14px; }
+      .details-table td { padding: 13px 14px; border-top: 1px solid var(--chip-border); color: var(--muted); }
+      .details-table .empty-row td { text-align: center; font-family: "Hind Siliguri", sans-serif; font-size: 14px; padding: 26px 16px; }
+      .breakdown-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+      .breakdown-card { padding: 18px; }
+      .breakdown-card h4 { margin: 0; font-size: 15.5px; font-weight: 800; }
+      .breakdown-card h4 .bn { display: block; margin-top: 2px; font-family: "Hind Siliguri", sans-serif; font-size: 13px; font-weight: 600; color: var(--details-accent, #7c5cff); }
+      .breakdown-card ul { list-style: none; margin: 13px 0 0; padding: 0; display: grid; }
+      .breakdown-card li { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid var(--chip-border); font-size: 13.5px; font-weight: 600; }
+      .breakdown-card li:first-child { border-top: 0; }
+      .breakdown-card li b { font-size: 15px; font-weight: 800; }
+      .details-foot { margin-top: 32px; font-family: "Hind Siliguri", sans-serif; font-size: 13.5px; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+      .details-foot .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--details-accent, #7c5cff); flex: 0 0 auto; }
+      @media (max-width: 900px) {
+        .details-kpis { grid-template-columns: 1fr 1fr; }
+        .breakdown-grid { grid-template-columns: 1fr 1fr; }
+      }
+      @media (max-width: 640px) {
+        .details-inner { padding: 0 16px; }
+        .details-top .details-inner { padding-right: 68px; gap: 10px; }
+        .details-heading .panel-icon { display: none; }
+        .back-btn span { display: none; }
+        .back-btn { padding: 10px; }
+        .breakdown-grid { grid-template-columns: 1fr; }
+        .details-table { font-size: 11.5px; }
+        .details-table th, .details-table td { padding: 9px 7px; overflow-wrap: anywhere; }
+        .chart-bars { height: 140px; }
+        .filter-bar label { flex: 1 1 140px; }
+        .filter-bar input, .filter-bar select { width: 100%; }
+      }
+      @media (prefers-reduced-motion: reduce) { .details-page, .details-btn { transition: none; } }
+
+      @media (min-width: 900px) {
+        body.panel-open .void-wrap { margin-left: -185px; }
+        body.panel-open .orbit-menu { transform: translateX(-185px); }
+        body.panel-open .hint { transform: translateX(calc(-50% - 185px)); }
+      }
+      @media (max-width: 640px) {
+        .orbit-item { max-width: 140px; gap: 8px; padding: 8px 11px 8px 8px; border-radius: 16px; }
+        .orbit-icon { width: 33px; height: 33px; border-radius: 11px; }
+        .orbit-icon svg { width: 18px; height: 18px; }
+        .orbit-text strong { font-size: 12.5px; }
+        .orbit-text small { font-size: 11px; }
+        .module-panel {
+          left: 12px; right: 12px; top: auto;
+          bottom: calc(12px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+          width: auto; max-height: 54vh; padding: 18px 18px 15px; border-radius: 22px;
+          transform: translateY(26px) scale(0.98);
+        }
+        body.panel-open .module-panel { transform: translateY(0) scale(1); }
+        /* Lift the circle + menu so every option stays tappable above the sheet */
+        body.panel-open .void-wrap { margin-top: -84px; }
+        body.panel-open .orbit-menu { transform: translateY(-84px); }
+        .hint { font-size: 13.5px; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .orbit-item, .orbit-ring, .module-panel, .void-wrap, .hint, .hint .dot { transition: none; animation: none; }
+      }
     </style>
   </head>
   <body>
-    <main role="img" aria-label="A round void whose colour cycles through every colour of the rainbow. Dresses of all kinds — gowns, t-shirts, shirts, hoodies, jackets, kurtas, trousers, skirts and shorts — keep emerging from behind the circle and drifting outward.">
+    <main aria-label="Garments sewing production software. Tap the colour-changing circle in the middle to open the production menu.">
       <canvas id="garments" aria-hidden="true"></canvas>
-      <div class="void-wrap" id="voidWrap">
-        <div class="void">
-          <div class="core"></div>
-          <div class="gloss"></div>
+      <div class="scrim" aria-hidden="true"></div>
+
+      <button type="button" class="void-wrap" id="voidWrap" aria-expanded="false" aria-haspopup="true" aria-controls="orbitMenu" aria-label="Open production menu">
+        <span class="void">
+          <span class="core"></span>
+          <span class="gloss"></span>
+        </span>
+      </button>
+      <p class="hint" id="hint"><span class="dot" aria-hidden="true"></span>মেনু খুলতে সার্কেলে ট্যাপ করুন</p>
+
+      <nav class="orbit-menu" id="orbitMenu" aria-label="Production modules" aria-hidden="true" inert>
+        <div class="orbit-ring" aria-hidden="true"></div>
+
+        <button type="button" class="orbit-item" data-module="summary" style="--x:0;--y:-1;--delay:0.02s;--accent:#7c5cff">
+          <span class="orbit-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>
+          <span class="orbit-text"><strong>Summary Production</strong><small>সারসংক্ষেপ উৎপাদন</small></span>
+        </button>
+
+        <button type="button" class="orbit-item" data-module="line" style="--x:0.95;--y:-0.31;--delay:0.09s;--accent:#0a84ff">
+          <span class="orbit-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h13M3 12h18M3 17h10"/><circle cx="19" cy="7" r="2"/><circle cx="16" cy="17" r="2"/></svg></span>
+          <span class="orbit-text"><strong>Line-wise Production</strong><small>লাইন অনুযায়ী উৎপাদন</small></span>
+        </button>
+
+        <button type="button" class="orbit-item" data-module="hourly" style="--x:0.59;--y:0.81;--delay:0.16s;--accent:#00a86b">
+          <span class="orbit-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg></span>
+          <span class="orbit-text"><strong>Hourly Target</strong><small>ঘণ্টা অনুযায়ী টার্গেট</small></span>
+        </button>
+
+        <button type="button" class="orbit-item" data-module="smv" style="--x:-0.59;--y:0.81;--delay:0.23s;--accent:#ff7a1a">
+          <span class="orbit-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2z"/></svg></span>
+          <span class="orbit-text"><strong>SMV / Loss Time</strong><small>এসএমভি ও লস টাইম</small></span>
+        </button>
+
+        <button type="button" class="orbit-item" data-module="quality" style="--x:-0.95;--y:-0.31;--delay:0.30s;--accent:#e63b7a">
+          <span class="orbit-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6l7-3z"/><path d="m9 12 2 2 4-4.5"/></svg></span>
+          <span class="orbit-text"><strong>Quality &amp; DHU</strong><small>কোয়ালিটি ও ডিএইচইউ</small></span>
+        </button>
+      </nav>
+
+      <aside class="module-panel" id="modulePanel" aria-hidden="true" inert aria-labelledby="panelTitle">
+        <div class="panel-head">
+          <span class="panel-icon" id="panelIcon" aria-hidden="true"></span>
+          <div>
+            <h2 id="panelTitle"></h2>
+            <p class="bn" id="panelBn"></p>
+          </div>
+          <button type="button" class="panel-close" id="panelClose" aria-label="Close panel">×</button>
         </div>
-      </div>
+        <p class="panel-desc" id="panelDesc"></p>
+        <div class="kpi-grid" id="panelKpis"></div>
+        <div class="table-preview">
+          <div class="cols" id="panelCols"></div>
+          <div class="skeleton" aria-hidden="true"><i></i><i></i><i></i></div>
+        </div>
+        <p class="panel-foot"><span class="dot" aria-hidden="true"></span>ফ্রন্টএন্ড প্রিভিউ — ব্যাকএন্ড যুক্ত হলে এখানে লাইভ ডেটা দেখাবে।</p>
+        <button type="button" class="details-btn" id="detailsBtn">
+          Details <span class="bn">— বিস্তারিত দেখুন</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </button>
+      </aside>
+
+      <section class="details-page" id="detailsPage" aria-hidden="true" inert aria-labelledby="detailsTitle">
+        <div class="details-top">
+          <div class="details-inner">
+            <button type="button" class="back-btn" id="detailsBack" aria-label="Back to summary">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+              <span>Back</span>
+            </button>
+            <div class="details-heading">
+              <span class="panel-icon" id="detailsIcon" aria-hidden="true"></span>
+              <div>
+                <h2 id="detailsTitle"></h2>
+                <p id="detailsBn"></p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="details-inner">
+          <div class="details-hero">
+            <p class="desc" id="detailsDesc"></p>
+            <div class="filter-bar">
+              <label>Date <input type="date" id="filterDate" /></label>
+              <label>Shift
+                <select id="filterShift">
+                  <option>General Shift</option>
+                  <option>Morning Shift</option>
+                  <option>Night Shift</option>
+                  <option>Overtime</option>
+                </select>
+              </label>
+              <label>Floor / Section
+                <select id="filterFloor">
+                  <option>All Floors</option>
+                  <option>Sewing Floor 1</option>
+                  <option>Sewing Floor 2</option>
+                  <option>Sewing Floor 3</option>
+                </select>
+              </label>
+              <label>Line
+                <select id="filterLine">
+                  <option>All Lines</option>
+                  <option>Line 01</option>
+                  <option>Line 02</option>
+                  <option>Line 03</option>
+                  <option>Line 04</option>
+                  <option>Line 05</option>
+                </select>
+              </label>
+            </div>
+            <div class="details-kpis" id="detailsKpis"></div>
+          </div>
+
+          <div class="details-section">
+            <h3 id="chartTitle"></h3>
+            <p id="chartDesc"></p>
+            <div class="chart-card">
+              <div class="chart-legend">
+                <span><i aria-hidden="true"></i><span id="chartBarLabel"></span></span>
+                <span class="target"><i aria-hidden="true"></i>Target</span>
+              </div>
+              <div class="chart-bars" id="chartBars" aria-hidden="true"></div>
+              <div class="chart-labels" id="chartLabels"></div>
+            </div>
+          </div>
+
+          <div class="details-section">
+            <h3 id="tableTitle"></h3>
+            <p id="tableDesc"></p>
+            <div class="details-table-wrap">
+              <table class="details-table">
+                <thead><tr id="detailsTableHead"></tr></thead>
+                <tbody>
+                  <tr class="empty-row"><td id="detailsEmptyCell">ব্যাকএন্ড যুক্ত হলে এখানে পুরো রিপোর্টের ডেটা দেখাবে।</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="details-section">
+            <h3>Overall Breakdown <span class="bn">সার্বিক বিশ্লেষণ</span></h3>
+            <p id="breakdownDesc"></p>
+            <div class="breakdown-grid" id="breakdownGrid"></div>
+          </div>
+
+          <p class="details-foot"><span class="dot" aria-hidden="true"></span>ফ্রন্টএন্ড ডিজাইন — ব্যাকএন্ড যুক্ত হলে এই পেজের সব মান লাইভ ডেটা থেকে আসবে।</p>
+        </div>
+      </section>
     </main>
 
     <button type="button" class="theme-toggle" id="themeToggle" aria-label="Switch to dark mode">
@@ -894,6 +1341,240 @@
         motionQuery.addEventListener("change", function (e) {
           reduced = e.matches;
           startStop();
+        });
+
+        /* ---------- production menu: tap the circle, modules emerge ---------- */
+        var MODULES = {
+          summary: {
+            title: "Summary Production", bn: "সারসংক্ষেপ উৎপাদন", accent: "#7c5cff",
+            desc: "পুরো ফ্লোরের একদিনের মোট উৎপাদন এক নজরে — মোট আউটপুট, টার্গেটের বিপরীতে অ্যাচিভমেন্ট আর ব্যালান্স কত বাকি, সব এখানে দেখা যাবে।",
+            kpis: ["Total Output", "Day Target", "Achievement %", "Efficiency %"],
+            cols: ["Date", "Style", "Buyer", "Target", "Output", "Balance"],
+            details: {
+              kpis: [["Total Output","আজকের মোট উৎপাদন (পিস)"],["Day Target","আজকের মোট টার্গেট"],["Achievement %","টার্গেটের কত শতাংশ হলো"],["Efficiency %","সার্বিক দক্ষতা"],["Running Lines","চলমান লাইনের সংখ্যা"],["Total Manpower","মোট জনবল"],["DHU %","ডিফেক্টের হার"],["Balance Qty","বাকি অর্ডারের পরিমাণ"]],
+              chart: { title:"Hourly Output Trend", bn:"ঘণ্টা অনুযায়ী আউটপুট", desc:"সারাদিনের প্রতি ঘণ্টার মোট আউটপুট টার্গেট লাইনের বিপরীতে — কোন ঘণ্টায় ফ্লোর পিছিয়ে পড়েছে এক নজরে বোঝা যাবে।", bar:"Output (pcs)", labels:["8 AM","9 AM","10 AM","11 AM","12 PM","2 PM","3 PM","4 PM","5 PM","OT"] },
+              table: { title:"Style-wise Production Report", bn:"স্টাইল অনুযায়ী রিপোর্ট", desc:"প্রতিটি style ও buyer অনুযায়ী অর্ডার, টার্গেট, আউটপুট আর ব্যালান্সের পুরো হিসাব।", cols:["Style","Buyer","Order Qty","Day Target","Output","Achievement","Balance"] },
+              breakdownDesc:"পুরো ফ্লোরের সার্বিক চিত্র — লাইন, কোয়ালিটি, লস টাইম আর শিপমেন্টের অবস্থা একসাথে।",
+              sections: [
+                { title:"Line Summary", bn:"লাইনের সারসংক্ষেপ", items:["Best Performing Line","Lowest Performing Line","Lines Above Target","Lines Below Target"] },
+                { title:"Quality Snapshot", bn:"কোয়ালিটির চিত্র", items:["DHU %","Total Defects","Rework Qty","AQL Status"] },
+                { title:"Loss Time Summary", bn:"লস টাইমের সারসংক্ষেপ", items:["Total Loss Minutes","Machine Breakdown","Input Shortage","Absenteeism"] },
+                { title:"Manpower", bn:"জনবল", items:["Operators","Helpers","Supervisors","Absent Today"] },
+                { title:"WIP Status", bn:"WIP-এর অবস্থা", items:["Cutting WIP","Sewing WIP","Finishing WIP","Packed Qty"] },
+                { title:"Shipment", bn:"শিপমেন্ট", items:["Next Shipment Date","Shipment Qty","Ready Qty","Short Qty"] }
+              ]
+            }
+          },
+          line: {
+            title: "Line-wise Production", bn: "লাইন অনুযায়ী উৎপাদন", accent: "#0a84ff",
+            desc: "প্রতিটি sewing line-এর আলাদা হিসাব — কোন লাইনে কোন style চলছে, কতজন manpower, ঘণ্টায় টার্গেট কত আর আউটপুট কত হচ্ছে।",
+            kpis: ["Running Lines", "Total Manpower", "Line Efficiency", "WIP"],
+            cols: ["Line", "Style", "Manpower", "Target / Hr", "Output", "Efficiency"],
+            details: {
+              kpis: [["Running Lines","চলমান লাইন"],["Total Manpower","মোট জনবল"],["Avg Efficiency","গড় দক্ষতা"],["Total WIP","মোট WIP"],["Total Output","মোট আউটপুট"],["Target / Hr","ঘণ্টার মোট টার্গেট"],["Absent","আজ অনুপস্থিত"],["Lines Below Target","টার্গেটের নিচে লাইন"]],
+              chart: { title:"Line-wise Output vs Target", bn:"লাইন অনুযায়ী আউটপুট", desc:"প্রতিটি লাইনের আউটপুট তার টার্গেটের বিপরীতে — কোন লাইন এগিয়ে আর কোন লাইন পিছিয়ে, সরাসরি তুলনা করা যাবে।", bar:"Output (pcs)", labels:["L-01","L-02","L-03","L-04","L-05","L-06","L-07","L-08"] },
+              table: { title:"All Lines — Full Report", bn:"সব লাইনের পুরো রিপোর্ট", desc:"প্রতিটি লাইনের style, manpower, SMV, টার্গেট, আউটপুট ও efficiency-র বিস্তারিত হিসাব।", cols:["Line","Style","Manpower","SMV","Target / Hr","Output","Efficiency"] },
+              breakdownDesc:"লাইনভিত্তিক বিশ্লেষণ — manpower, মেশিন, WIP আর লাইনের পারফরম্যান্স।",
+              sections: [
+                { title:"Manpower Breakdown", bn:"জনবলের ভাগ", items:["Operators","Helpers","Ironman","QC / Checker"] },
+                { title:"Machine Status", bn:"মেশিনের অবস্থা", items:["Total Machines","Running","Breakdown","Idle"] },
+                { title:"WIP by Stage", bn:"ধাপ অনুযায়ী WIP", items:["Input WIP","Sewing WIP","Output WIP","Finishing WIP"] },
+                { title:"Line Performance", bn:"লাইনের পারফরম্যান্স", items:["Best Line","Best Efficiency","Weakest Line","Weakest Efficiency"] },
+                { title:"Style Changeover", bn:"স্টাইল পরিবর্তন", items:["Running Styles","Changeover Today","Setup Loss (min)","First Output Time"] },
+                { title:"Attendance", bn:"উপস্থিতি", items:["Present","Absent","Late","Leave"] }
+              ]
+            }
+          },
+          hourly: {
+            title: "Hourly Target vs Achievement", bn: "ঘণ্টা অনুযায়ী টার্গেট", accent: "#00a86b",
+            desc: "প্রতি ঘণ্টায় টার্গেটের বিপরীতে কত পিস হলো — কোন ঘণ্টায় পিছিয়ে পড়লো আর কতটুকু variance, সেটা সাথে সাথে ধরা পড়বে।",
+            kpis: ["Current Hour", "Target / Hr", "Achieved", "Variance"],
+            cols: ["Hour", "Target", "Achievement", "Variance", "Remarks"],
+            details: {
+              kpis: [["Current Hour","চলতি ঘণ্টা"],["Target / Hr","ঘণ্টার টার্গেট"],["Achieved","এই ঘণ্টায় হলো"],["Variance","টার্গেট থেকে পার্থক্য"],["Cumulative Target","এ পর্যন্ত মোট টার্গেট"],["Cumulative Output","এ পর্যন্ত মোট আউটপুট"],["Day Achievement %","দিনের অ্যাচিভমেন্ট"],["Remaining Hours","বাকি ঘণ্টা"]],
+              chart: { title:"Hour by Hour — Target vs Achievement", bn:"প্রতি ঘণ্টার টার্গেট বনাম অর্জন", desc:"প্রতি ঘণ্টার achievement টার্গেট লাইনের বিপরীতে — কোন ঘণ্টায় variance বেশি, সাথে সাথে ধরা পড়বে।", bar:"Achievement (pcs)", labels:["8 AM","9 AM","10 AM","11 AM","12 PM","2 PM","3 PM","4 PM","5 PM","OT"] },
+              table: { title:"Hourly Production Sheet", bn:"ঘণ্টা অনুযায়ী প্রোডাকশন শিট", desc:"প্রতি ঘণ্টার টার্গেট, achievement, cumulative হিসাব আর variance-এর কারণসহ পুরো শিট।", cols:["Hour","Target","Achievement","Cumulative","Variance","Variance %","Remarks"] },
+              breakdownDesc:"ঘণ্টা অনুযায়ী বিশ্লেষণ — সেরা ঘণ্টা, দুর্বল ঘণ্টা আর দিন শেষে কত হতে পারে তার হিসাব।",
+              sections: [
+                { title:"Best & Weakest Hour", bn:"সেরা ও দুর্বল ঘণ্টা", items:["Best Hour","Best Hour Output","Weakest Hour","Weakest Hour Output"] },
+                { title:"Variance Reasons", bn:"ভ্যারিয়েন্সের কারণ", items:["Machine Breakdown","Input Shortage","Manpower Shortage","Quality Hold"] },
+                { title:"Projection", bn:"দিন শেষের পূর্বাভাস", items:["Expected Day Output","Expected Achievement %","Shortfall Qty","OT Needed (hrs)"] },
+                { title:"Shift Summary", bn:"শিফটের সারসংক্ষেপ", items:["Morning Output","Afternoon Output","OT Output","Total Hours Worked"] },
+                { title:"Line-wise This Hour", bn:"এই ঘণ্টায় লাইন অনুযায়ী", items:["Best Line","Best Line Output","Weakest Line","Weakest Line Output"] },
+                { title:"Target Setting", bn:"টার্গেট নির্ধারণ", items:["SMV","Manpower","Working Minutes","Capacity / Hr"] }
+              ]
+            }
+          },
+          smv: {
+            title: "SMV / Loss Time", bn: "এসএমভি ও লস টাইম", accent: "#ff7a1a",
+            desc: "Style-এর SMV, earned minutes আর efficiency-র হিসাব — সাথে loss time কত মিনিট গেলো এবং কেন গেলো (machine breakdown, input shortage, absenteeism ইত্যাদি)।",
+            kpis: ["Avg SMV", "Earned Minutes", "Efficiency %", "Loss Minutes"],
+            cols: ["Line", "SMV", "Loss Category", "Loss Minutes", "Reason"],
+            details: {
+              kpis: [["Avg SMV","গড় SMV"],["Earned Minutes","অর্জিত মিনিট"],["Efficiency %","দক্ষতা"],["Loss Minutes","মোট লস মিনিট"],["Available Minutes","মোট কর্মমিনিট"],["NPT Minutes","নন-প্রোডাক্টিভ সময়"],["Target Efficiency","টার্গেট দক্ষতা"],["Cost / Minute","প্রতি মিনিটের খরচ"]],
+              chart: { title:"Loss Minutes by Category", bn:"ক্যাটাগরি অনুযায়ী লস মিনিট", desc:"কোন কারণে কত মিনিট loss গেলো — সবচেয়ে বড় loss-এর কারণটা আগে ঠিক করলেই efficiency বাড়বে।", bar:"Loss minutes", labels:["Machine","Input","Absent","Quality","Power","Meeting","Setup","Other"] },
+              table: { title:"Line-wise SMV & Loss Report", bn:"লাইন অনুযায়ী SMV ও লস রিপোর্ট", desc:"প্রতিটি লাইনের SMV, earned minutes, efficiency আর loss-এর পুরো হিসাব।", cols:["Line","Style","SMV","Earned Min","Efficiency","Loss Min","Top Loss"] },
+              breakdownDesc:"SMV ও loss time-এর সার্বিক বিশ্লেষণ — কোথায় সময় নষ্ট হচ্ছে আর efficiency কীভাবে হিসাব হয়।",
+              sections: [
+                { title:"Loss Categories", bn:"লসের ক্যাটাগরি", items:["Machine Breakdown","Input Shortage","Absenteeism","Quality / Rework"] },
+                { title:"Other Losses", bn:"অন্যান্য লস", items:["Power Failure","Meeting / Training","Style Changeover","Waiting for Approval"] },
+                { title:"Efficiency Calculation", bn:"দক্ষতার হিসাব", items:["Output × SMV","Earned Minutes","Available Minutes","Efficiency %"] },
+                { title:"SMV by Style", bn:"স্টাইল অনুযায়ী SMV", items:["Highest SMV Style","Highest SMV","Lowest SMV Style","Lowest SMV"] },
+                { title:"NPT Analysis", bn:"NPT বিশ্লেষণ", items:["Total NPT","NPT %","Top NPT Reason","Recovered Minutes"] },
+                { title:"Improvement", bn:"উন্নতির সুযোগ", items:["Potential Gain (pcs)","Bottleneck Operation","Bottleneck SMV","Line Balancing %"] }
+              ]
+            }
+          },
+          quality: {
+            title: "Quality & DHU", bn: "কোয়ালিটি ও ডিএইচইউ", accent: "#e63b7a",
+            desc: "Inline ও endline চেকের defect হিসাব — DHU %, সবচেয়ে বেশি কোন defect হচ্ছে, rework কত আর AQL result কী।",
+            kpis: ["DHU %", "Total Defects", "Rework", "AQL Result"],
+            cols: ["Line", "Checked", "Defects", "DHU %", "Top Defect", "Status"],
+            details: {
+              kpis: [["DHU %","ডিফেক্ট পার হান্ড্রেড ইউনিট"],["Total Checked","মোট চেক করা"],["Total Defects","মোট ডিফেক্ট"],["Rework Qty","রিওয়ার্কের পরিমাণ"],["Pass Qty","পাস করা পরিমাণ"],["Reject Qty","রিজেক্ট পরিমাণ"],["AQL Result","AQL ফলাফল"],["Top Defect","সবচেয়ে বেশি ডিফেক্ট"]],
+              chart: { title:"Defects by Type (Pareto)", bn:"ডিফেক্টের ধরন অনুযায়ী", desc:"কোন defect সবচেয়ে বেশি হচ্ছে — বড় defect-টা কমালেই DHU সবচেয়ে দ্রুত নামবে।", bar:"Defect count", labels:["Skip Stitch","Broken Stitch","Oil Stain","Measurement","Open Seam","Shade","Others"] },
+              table: { title:"Line-wise Quality Report", bn:"লাইন অনুযায়ী কোয়ালিটি রিপোর্ট", desc:"প্রতিটি লাইনের checked, defects, DHU %, rework আর top defect-এর বিস্তারিত হিসাব।", cols:["Line","Checked","Defects","DHU %","Rework","Top Defect","Status"] },
+              breakdownDesc:"কোয়ালিটির সার্বিক বিশ্লেষণ — inline, endline, AQL আর defect-এর ধরন অনুযায়ী ভাগ।",
+              sections: [
+                { title:"Inline Check", bn:"ইনলাইন চেক", items:["Checked","Defects Found","DHU %","Top Inline Defect"] },
+                { title:"Endline Check", bn:"এন্ডলাইন চেক", items:["Checked","Defects Found","DHU %","Top Endline Defect"] },
+                { title:"Defect Types", bn:"ডিফেক্টের ধরন", items:["Sewing Defects","Fabric Defects","Measurement Defects","Finishing Defects"] },
+                { title:"AQL Inspection", bn:"AQL ইন্সপেকশন", items:["AQL Level","Sample Size","Accept / Reject","Result"] },
+                { title:"Rework & Reject", bn:"রিওয়ার্ক ও রিজেক্ট", items:["Rework Qty","Rework Done","Reject Qty","Reject %"] },
+                { title:"Quality Trend", bn:"কোয়ালিটির ধারা", items:["Yesterday DHU %","Today DHU %","Target DHU %","Best Line (Quality)"] }
+              ]
+            }
+          }
+        };
+
+        var panel = document.getElementById("modulePanel");
+        var orbitMenu = document.getElementById("orbitMenu");
+        var orbitItems = Array.prototype.slice.call(document.querySelectorAll(".orbit-item"));
+        var detailsPage = document.getElementById("detailsPage");
+        var currentKey = null;
+        var currentBtn = null;
+
+        function closePanel() {
+          document.body.classList.remove("panel-open");
+          panel.setAttribute("aria-hidden", "true");
+          panel.setAttribute("inert", "");
+          orbitItems.forEach(function (b) { b.classList.remove("active"); });
+        }
+        function closeMenu() {
+          closePanel();
+          document.body.classList.remove("menu-open");
+          orbitMenu.setAttribute("aria-hidden", "true");
+          orbitMenu.setAttribute("inert", "");
+          setTimeout(resize, 580);
+          wrap.setAttribute("aria-expanded", "false");
+          wrap.setAttribute("aria-label", "Open production menu");
+        }
+        function openModule(key, btn) {
+          var m = MODULES[key];
+          if (!m) return;
+          currentKey = key;
+          currentBtn = btn;
+          orbitItems.forEach(function (b) { b.classList.toggle("active", b === btn); });
+          panel.style.setProperty("--panel-accent", m.accent);
+          document.getElementById("panelTitle").textContent = m.title;
+          document.getElementById("panelBn").textContent = m.bn;
+          document.getElementById("panelDesc").textContent = m.desc;
+          document.getElementById("panelIcon").innerHTML = btn.querySelector(".orbit-icon").innerHTML;
+          document.getElementById("panelKpis").innerHTML = m.kpis.map(function (k) {
+            return '<div class="kpi"><b>—</b><span>' + k + "</span></div>";
+          }).join("");
+          document.getElementById("panelCols").innerHTML = m.cols.map(function (c) {
+            return "<span>" + c + "</span>";
+          }).join("");
+          document.body.classList.add("panel-open");
+          panel.setAttribute("aria-hidden", "false");
+          panel.removeAttribute("inert");
+        }
+
+        /* ---------- full details page for the open module ---------- */
+        var BAR_HEIGHTS = [46, 62, 55, 74, 68, 84, 78, 90, 72, 58];
+        function openDetails() {
+          var m = MODULES[currentKey];
+          if (!m || !m.details) return;
+          var d = m.details;
+          detailsPage.style.setProperty("--details-accent", m.accent);
+          document.getElementById("detailsTitle").textContent = m.title + " — Details";
+          document.getElementById("detailsBn").textContent = m.bn + " · বিস্তারিত রিপোর্ট";
+          document.getElementById("detailsDesc").textContent = m.desc;
+          document.getElementById("detailsIcon").innerHTML =
+            currentBtn ? currentBtn.querySelector(".orbit-icon").innerHTML : "";
+          document.getElementById("detailsKpis").innerHTML = d.kpis.map(function (k) {
+            return '<div class="kpi"><b>—</b><span>' + k[0] + "</span><small>" + k[1] + "</small></div>";
+          }).join("");
+          document.getElementById("chartTitle").innerHTML =
+            d.chart.title + ' <span class="bn">' + d.chart.bn + "</span>";
+          document.getElementById("chartDesc").textContent = d.chart.desc;
+          document.getElementById("chartBarLabel").textContent = d.chart.bar;
+          document.getElementById("chartBars").innerHTML = d.chart.labels.map(function (_, i) {
+            return '<i style="height:' + BAR_HEIGHTS[i % BAR_HEIGHTS.length] + '%"></i>';
+          }).join("");
+          document.getElementById("chartLabels").innerHTML = d.chart.labels.map(function (l) {
+            return "<span>" + l + "</span>";
+          }).join("");
+          document.getElementById("tableTitle").innerHTML =
+            d.table.title + ' <span class="bn">' + d.table.bn + "</span>";
+          document.getElementById("tableDesc").textContent = d.table.desc;
+          document.getElementById("detailsTableHead").innerHTML = d.table.cols.map(function (c) {
+            return "<th>" + c + "</th>";
+          }).join("");
+          document.getElementById("detailsEmptyCell").setAttribute("colspan", d.table.cols.length);
+          document.getElementById("breakdownDesc").textContent = d.breakdownDesc;
+          document.getElementById("breakdownGrid").innerHTML = d.sections.map(function (sec) {
+            return '<div class="breakdown-card"><h4>' + sec.title +
+              '<span class="bn">' + sec.bn + "</span></h4><ul>" +
+              sec.items.map(function (it) { return "<li>" + it + "<b>—</b></li>"; }).join("") +
+              "</ul></div>";
+          }).join("");
+          detailsPage.scrollTop = 0;
+          document.body.classList.add("details-open");
+          detailsPage.setAttribute("aria-hidden", "false");
+          detailsPage.removeAttribute("inert");
+          document.getElementById("detailsBack").focus({ preventScroll: true });
+        }
+        function closeDetails() {
+          document.body.classList.remove("details-open");
+          detailsPage.setAttribute("aria-hidden", "true");
+          detailsPage.setAttribute("inert", "");
+          document.getElementById("detailsBtn").focus({ preventScroll: true });
+        }
+        document.getElementById("detailsBtn").addEventListener("click", openDetails);
+        document.getElementById("detailsBack").addEventListener("click", closeDetails);
+        (function () {
+          var dateInput = document.getElementById("filterDate");
+          var now = new Date();
+          dateInput.value = now.getFullYear() + "-" +
+            String(now.getMonth() + 1).padStart(2, "0") + "-" +
+            String(now.getDate()).padStart(2, "0");
+        })();
+
+        wrap.addEventListener("click", function () {
+          if (document.body.classList.contains("menu-open")) { closeMenu(); return; }
+          document.body.classList.add("menu-open");
+          orbitMenu.removeAttribute("aria-hidden");
+          orbitMenu.removeAttribute("inert");
+          setTimeout(resize, 580);
+          wrap.setAttribute("aria-expanded", "true");
+          wrap.setAttribute("aria-label", "Close production menu");
+        });
+        orbitItems.forEach(function (btn) {
+          btn.addEventListener("click", function () { openModule(btn.getAttribute("data-module"), btn); });
+        });
+        document.getElementById("panelClose").addEventListener("click", closePanel);
+        document.addEventListener("click", function (e) {
+          if (!document.body.classList.contains("menu-open")) return;
+          if (e.target.closest(".orbit-item, .void-wrap, .module-panel, .theme-toggle, .details-page")) return;
+          closeMenu();
+        });
+        document.addEventListener("keydown", function (e) {
+          if (e.key !== "Escape") return;
+          if (document.body.classList.contains("details-open")) closeDetails();
+          else if (document.body.classList.contains("panel-open")) closePanel();
+          else if (document.body.classList.contains("menu-open")) closeMenu();
         });
 
         resize();
