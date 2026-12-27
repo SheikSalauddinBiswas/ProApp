@@ -528,6 +528,241 @@
       @media (prefers-reduced-motion: reduce) {
         .orbit-item, .orbit-ring, .module-panel, .void-wrap, .hint, .hint .dot { transition: none; animation: none; }
       }
+
+      /* ===============================================================
+         Login, officer profile, data entry & admin panel
+         Public = view only. Officer = own data entry/edit/delete,
+         others' data view only. Admin = full control.
+         =============================================================== */
+      :root {
+        --danger: #d92d20; --ok: #067647; --gold: #b54708;
+        --field-bg: rgba(255,255,255,.72); --soft: rgba(90,80,200,.08);
+      }
+      :root[data-theme="dark"] { --field-bg: rgba(255,255,255,.06); --soft: rgba(170,150,255,.12); }
+      @media (prefers-color-scheme: dark) { :root { --field-bg: rgba(255,255,255,.06); --soft: rgba(170,150,255,.12); } }
+      :root[data-theme="light"] { --field-bg: rgba(255,255,255,.72); --soft: rgba(90,80,200,.08); }
+
+      .session-chip {
+        position: fixed; top: calc(env(safe-area-inset-top, 0px) + 14px); left: 14px; z-index: 40;
+        display: none; align-items: center; gap: 9px; max-width: calc(100vw - 90px);
+        padding: 6px 14px 6px 6px; border-radius: 999px; cursor: pointer;
+        border: 1px solid var(--chip-border); background: var(--chip-bg); color: var(--ink);
+        box-shadow: 0 8px 24px rgba(18,20,60,.16); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+        font: inherit; text-align: left;
+      }
+      body.logged-in .session-chip { display: flex; }
+      body.admin-open .session-chip, body.details-open .session-chip { display: none; }
+      .session-chip .avatar { width: 34px; height: 34px; font-size: 13px; }
+      .session-chip strong { display: block; font-size: 13px; font-weight: 800; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .session-chip small { display: block; font-size: 11px; font-weight: 700; color: var(--muted); line-height: 1.2; }
+      .avatar {
+        flex: 0 0 auto; width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center;
+        color: #fff; font-weight: 800; font-size: 19px; letter-spacing: .02em;
+        background: linear-gradient(145deg, #7c5cff, #0a84ff 55%, #00a86b);
+        box-shadow: inset 0 1px 0 rgba(255,255,255,.4), 0 10px 22px rgba(90,80,200,.35);
+      }
+      .avatar.admin { background: linear-gradient(145deg, #f79009, #e63b7a 60%, #7c5cff); }
+
+      /* Auth / profile panel — same sheet as the module panel */
+      .auth-panel {
+        position: fixed; z-index: 9; right: 20px; top: 50%;
+        width: min(384px, calc(100vw - 32px)); max-height: min(88vh, 740px); overflow: auto;
+        border-radius: 24px; border: 1px solid var(--chip-border);
+        background: var(--panel-bg); color: var(--ink);
+        box-shadow: 0 30px 70px rgba(10,12,44,.30);
+        backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+        padding: 22px 22px 18px;
+        opacity: 0; pointer-events: none; visibility: hidden;
+        transform: translate(28px, -50%) scale(.97);
+        transition: opacity .4s ease, transform .5s cubic-bezier(.22,1,.36,1), visibility 0s linear .5s;
+      }
+      body.auth-open .auth-panel { opacity: 1; pointer-events: auto; visibility: visible; transform: translate(0,-50%) scale(1); transition: opacity .4s ease, transform .5s cubic-bezier(.22,1,.36,1), visibility 0s; }
+      body.auth-open .module-panel { opacity: 0; pointer-events: none; }
+      .auth-panel h2 { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -.015em; }
+      .auth-panel .sub { margin: 3px 0 0; font-family: "Hind Siliguri", sans-serif; font-size: 13.5px; font-weight: 600; color: var(--muted); line-height: 1.55; }
+      .role-badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; background: var(--soft); color: #7c5cff; }
+      .role-badge.admin { color: var(--gold); background: rgba(247,144,9,.14); }
+      .role-badge.officer { color: #067647; background: rgba(0,168,107,.13); }
+      .role-badge.view { color: var(--muted); }
+
+      .field { display: grid; gap: 6px; margin-top: 13px; font-size: 11.5px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+      .field input, .field select, .field textarea {
+        font: inherit; font-size: 15px; font-weight: 600; letter-spacing: 0; text-transform: none;
+        color: var(--ink); background: var(--field-bg); border: 1px solid var(--chip-border);
+        border-radius: 13px; padding: 11px 13px; width: 100%; color-scheme: inherit;
+      }
+      .field input:focus-visible, .field select:focus-visible, .field textarea:focus-visible { outline: 3px solid #7c5cff; outline-offset: 1px; }
+      .field input:disabled, .field select:disabled { opacity: .62; }
+      .field .hint-text { font-family: "Hind Siliguri", sans-serif; font-size: 12px; font-weight: 500; letter-spacing: 0; text-transform: none; }
+      .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+      .form-grid .span2 { grid-column: 1 / -1; }
+      .form-error { display: none; margin: 13px 0 0; padding: 10px 13px; border-radius: 12px; font-family: "Hind Siliguri", sans-serif; font-size: 13.5px; font-weight: 600; color: var(--danger); background: rgba(217,45,32,.10); }
+      .form-error.show { display: block; }
+      .form-ok { display: none; margin: 13px 0 0; padding: 10px 13px; border-radius: 12px; font-family: "Hind Siliguri", sans-serif; font-size: 13.5px; font-weight: 600; color: var(--ok); background: rgba(6,118,71,.11); }
+      .form-ok.show { display: block; }
+
+      .btn {
+        display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+        padding: 12px 18px; border: 0; border-radius: 14px; cursor: pointer;
+        font: inherit; font-size: 14.5px; font-weight: 800; color: #fff;
+        background: linear-gradient(145deg, #7c5cff, #4a2fb8);
+        box-shadow: 0 12px 26px rgba(124,92,255,.35); transition: transform .2s ease;
+      }
+      .btn:hover { transform: translateY(-1px); } .btn:active { transform: scale(.98); }
+      .btn:focus-visible { outline: 3px solid #7c5cff; outline-offset: 2px; }
+      .btn.block { width: 100%; margin-top: 16px; }
+      .btn.gold { background: linear-gradient(145deg, #f79009, #c2410c); box-shadow: 0 12px 26px rgba(247,144,9,.35); }
+      .btn.green { background: linear-gradient(145deg, #00a86b, #05603a); box-shadow: 0 12px 26px rgba(0,168,107,.32); }
+      .btn.ghost { background: transparent; color: var(--ink); border: 1px solid var(--chip-border); box-shadow: none; }
+      .btn.danger { background: linear-gradient(145deg, #f04438, #b42318); box-shadow: 0 12px 26px rgba(217,45,32,.30); }
+      .btn.small { padding: 8px 13px; font-size: 13px; border-radius: 11px; }
+      .btn-row { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 16px; }
+      .btn-row .btn { flex: 1 1 auto; }
+
+      .profile-head { display: flex; align-items: center; gap: 14px; }
+      .profile-head h2 { font-size: 19px; }
+      .profile-meta { display: grid; gap: 0; margin-top: 16px; border: 1px solid var(--chip-border); border-radius: 16px; overflow: hidden; }
+      .profile-meta div { display: flex; justify-content: space-between; gap: 14px; padding: 10px 14px; font-size: 13.5px; }
+      .profile-meta div + div { border-top: 1px solid var(--chip-border); }
+      .profile-meta span { color: var(--muted); font-weight: 700; }
+      .profile-meta b { font-weight: 800; text-align: right; overflow-wrap: anywhere; }
+      .auth-section { margin-top: 20px; border-top: 1px solid var(--chip-border); padding-top: 16px; }
+      .auth-section > h3 { margin: 0; font-size: 15px; font-weight: 800; }
+      .auth-section > h3 .bn { font-family: "Hind Siliguri", sans-serif; font-size: 13px; font-weight: 600; color: var(--muted); margin-left: 6px; }
+
+      /* Entries inside the summary panel + details table actions */
+      .panel-entries { margin-top: 14px; display: grid; gap: 8px; }
+      .panel-entries:empty { display: none; }
+      .entry-mini { border: 1px solid var(--chip-border); border-radius: 14px; padding: 10px 12px; }
+      .entry-mini .top { display: flex; align-items: center; gap: 8px; }
+      .entry-mini strong { font-size: 13.5px; font-weight: 800; }
+      .entry-mini .owner { font-size: 11.5px; font-weight: 700; color: var(--muted); }
+      .entry-mini .vals { margin-top: 3px; font-size: 12.5px; font-weight: 600; color: var(--muted); line-height: 1.5; overflow-wrap: anywhere; }
+      .own-tag { margin-left: auto; flex: 0 0 auto; font-size: 10.5px; font-weight: 800; letter-spacing: .03em; text-transform: uppercase; padding: 3px 8px; border-radius: 999px; }
+      .own-tag.mine { color: var(--ok); background: rgba(6,118,71,.12); }
+      .own-tag.other { color: var(--muted); background: var(--soft); }
+      .own-tag.admin { color: var(--gold); background: rgba(247,144,9,.14); }
+      .row-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+      .mini-btn {
+        padding: 6px 11px; border-radius: 9px; cursor: pointer; font: inherit;
+        font-size: 12px; font-weight: 800; border: 1px solid var(--chip-border);
+        background: var(--field-bg); color: var(--ink);
+      }
+      .mini-btn:hover { border-color: #7c5cff; }
+      .mini-btn.danger { color: var(--danger); }
+      .mini-btn.danger:hover { border-color: var(--danger); }
+      .entry-btn {
+        margin-top: 14px; width: 100%; display: none; align-items: center; justify-content: center; gap: 8px;
+        padding: 12px 18px; border: 1.5px dashed color-mix(in srgb, var(--panel-accent, #7c5cff) 55%, transparent);
+        border-radius: 15px; cursor: pointer; font: inherit; font-size: 14.5px; font-weight: 800;
+        color: var(--panel-accent, #7c5cff); background: color-mix(in srgb, var(--panel-accent, #7c5cff) 8%, transparent);
+      }
+      body.logged-in .entry-btn { display: flex; }
+      .details-table td .row-actions { margin-top: 0; flex-wrap: nowrap; }
+      .details-table td { color: var(--ink); font-weight: 600; }
+      .details-table td.muted-cell { color: var(--muted); }
+
+      /* Admin panel page */
+      .admin-page { z-index: 30; }
+      body.admin-open .admin-page { opacity: 1; pointer-events: auto; visibility: visible; transform: none; transition: opacity .38s ease, transform .45s cubic-bezier(.22,1,.36,1), visibility 0s; }
+      .admin-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+      .admin-tab {
+        padding: 10px 16px; border-radius: 999px; cursor: pointer; font: inherit;
+        font-size: 13.5px; font-weight: 800; border: 1px solid var(--chip-border);
+        background: var(--chip-bg); color: var(--muted);
+      }
+      .admin-tab.active { color: #fff; border-color: transparent; background: linear-gradient(145deg, #f79009, #c2410c); box-shadow: 0 10px 22px rgba(247,144,9,.32); }
+      .admin-tab .bn { font-family: "Hind Siliguri", sans-serif; font-weight: 600; opacity: .85; }
+      .admin-pane { display: none; }
+      .admin-pane.active { display: block; }
+      .admin-grid { display: grid; grid-template-columns: 380px 1fr; gap: 18px; align-items: start; margin-top: 18px; }
+      .admin-card { border: 1px solid var(--chip-border); border-radius: 20px; background: var(--panel-bg); padding: 20px; }
+      .admin-card > h3 { margin: 0; font-size: 16.5px; font-weight: 800; }
+      .admin-card > h3 .bn { display: block; margin-top: 2px; font-family: "Hind Siliguri", sans-serif; font-size: 13px; font-weight: 600; color: var(--muted); }
+      .admin-card .field:first-of-type { margin-top: 15px; }
+      .record-list { display: grid; gap: 10px; }
+      .record {
+        display: flex; align-items: flex-start; gap: 13px; padding: 15px 16px;
+        border: 1px solid var(--chip-border); border-radius: 17px; background: var(--panel-bg);
+      }
+      .record .avatar { width: 44px; height: 44px; font-size: 15px; }
+      .record .main { min-width: 0; flex: 1; }
+      .record strong { font-size: 15px; font-weight: 800; overflow-wrap: anywhere; }
+      .record .meta { margin-top: 2px; font-size: 12.5px; font-weight: 600; color: var(--muted); line-height: 1.55; overflow-wrap: anywhere; }
+      .record .row-actions { margin-top: 9px; }
+      .empty-note { padding: 26px 18px; text-align: center; border: 1.5px dashed var(--chip-border); border-radius: 17px; font-family: "Hind Siliguri", sans-serif; font-size: 14px; font-weight: 600; color: var(--muted); line-height: 1.6; }
+      .perm-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 18px; }
+      .perm-card { border: 1px solid var(--chip-border); border-radius: 18px; background: var(--panel-bg); padding: 18px; }
+      .perm-card h4 { margin: 10px 0 0; font-size: 15.5px; font-weight: 800; }
+      .perm-card ul { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 7px; font-family: "Hind Siliguri", sans-serif; font-size: 13.5px; font-weight: 500; color: var(--muted); line-height: 1.5; }
+      .perm-card li::before { content: "✓ "; font-weight: 800; color: var(--ok); }
+      .perm-card li.no::before { content: "✕ "; color: var(--danger); }
+
+      /* Entry / confirm modal + toast */
+      .app-modal {
+        position: fixed; inset: 0; z-index: 60; display: grid; place-items: center;
+        padding: 16px; padding-bottom: calc(16px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        background: rgba(8,8,32,.48); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+        opacity: 0; pointer-events: none; visibility: hidden; transition: opacity .3s ease, visibility 0s linear .3s;
+      }
+      .app-modal.open { opacity: 1; pointer-events: auto; visibility: visible; transition: opacity .3s ease, visibility 0s; }
+      .modal-card {
+        width: min(560px, 100%); max-height: min(90vh, 820px); overflow: auto;
+        border-radius: 24px; border: 1px solid var(--chip-border);
+        background: var(--panel-bg); color: var(--ink); padding: 22px;
+        box-shadow: 0 34px 80px rgba(5,6,36,.42);
+        transform: translateY(14px) scale(.98); transition: transform .35s cubic-bezier(.22,1,.36,1);
+      }
+      .app-modal.open .modal-card { transform: none; }
+      .modal-card h2 { margin: 0; font-size: 19px; font-weight: 800; letter-spacing: -.015em; }
+      .modal-card .sub { margin: 3px 0 0; font-family: "Hind Siliguri", sans-serif; font-size: 13.5px; font-weight: 600; color: var(--muted); line-height: 1.55; }
+      .toast {
+        position: fixed; left: 50%; bottom: calc(22px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        transform: translate(-50%, 18px); z-index: 80; max-width: calc(100vw - 32px);
+        padding: 12px 18px; border-radius: 999px; color: #fff; text-align: center;
+        font-family: "Hind Siliguri", sans-serif; font-size: 14px; font-weight: 700;
+        background: linear-gradient(145deg, #067647, #054f31); box-shadow: 0 18px 40px rgba(0,0,0,.30);
+        opacity: 0; pointer-events: none; transition: opacity .3s ease, transform .35s cubic-bezier(.22,1,.36,1);
+      }
+      .toast.show { opacity: 1; transform: translate(-50%, 0); }
+      .toast.error { background: linear-gradient(145deg, #d92d20, #912018); }
+
+      @media (max-width: 900px) {
+        .admin-grid { grid-template-columns: 1fr; }
+        .perm-grid { grid-template-columns: 1fr; }
+      }
+      @media (max-width: 640px) {
+        .auth-panel {
+          left: 12px; right: 12px; top: auto;
+          bottom: calc(12px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+          width: auto; max-height: 62vh; padding: 18px 18px 15px; border-radius: 22px;
+          transform: translateY(26px) scale(.98);
+        }
+        body.auth-open .auth-panel { transform: translateY(0) scale(1); }
+        .form-grid { grid-template-columns: 1fr; }
+        .session-chip strong { max-width: 34vw; }
+        .record { padding: 13px 14px; }
+      }
+      @media (max-width: 640px) {
+        .details-table-wrap { border: 0; background: transparent; overflow: visible; }
+        .details-table, .details-table tbody, .details-table tr, .details-table td { display: block; width: 100%; }
+        .details-table thead { display: none; }
+        .details-table tr { border: 1px solid var(--chip-border); border-radius: 17px; background: var(--panel-bg); padding: 6px 14px; margin-bottom: 10px; }
+        .details-table td {
+          display: flex; align-items: center; justify-content: space-between; gap: 14px;
+          padding: 8px 0; border-top: 1px solid var(--chip-border); text-align: right; overflow-wrap: anywhere;
+        }
+        .details-table td:first-child { border-top: 0; }
+        .details-table td::before {
+          content: attr(data-label); flex: 0 0 auto; text-align: left;
+          font-size: 10.5px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--muted);
+        }
+        .details-table .empty-row td { display: block; text-align: center; }
+        .details-table .empty-row td::before { content: none; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .auth-panel, .app-modal, .modal-card, .toast, .btn { transition: none; }
+      }
     </style>
   </head>
   <body>
@@ -551,24 +786,28 @@
           <span class="orbit-text"><strong>Summary Production</strong><small>সারসংক্ষেপ উৎপাদন</small></span>
         </button>
 
-        <button type="button" class="orbit-item" data-module="line" style="--x:0.95;--y:-0.31;--delay:0.09s;--accent:#0a84ff">
+        <button type="button" class="orbit-item" data-module="line" style="--x:0.87;--y:-0.5;--delay:0.08s;--accent:#0a84ff">
           <span class="orbit-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h13M3 12h18M3 17h10"/><circle cx="19" cy="7" r="2"/><circle cx="16" cy="17" r="2"/></svg></span>
           <span class="orbit-text"><strong>Line-wise Production</strong><small>লাইন অনুযায়ী উৎপাদন</small></span>
         </button>
 
-        <button type="button" class="orbit-item" data-module="hourly" style="--x:0.59;--y:0.81;--delay:0.16s;--accent:#00a86b">
+        <button type="button" class="orbit-item" data-module="hourly" style="--x:0.87;--y:0.5;--delay:0.14s;--accent:#00a86b">
           <span class="orbit-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg></span>
           <span class="orbit-text"><strong>Hourly Target</strong><small>ঘণ্টা অনুযায়ী টার্গেট</small></span>
         </button>
 
-        <button type="button" class="orbit-item" data-module="smv" style="--x:-0.59;--y:0.81;--delay:0.23s;--accent:#ff7a1a">
+        <button type="button" class="orbit-item" data-module="smv" style="--x:-0.87;--y:0.5;--delay:0.26s;--accent:#ff7a1a">
           <span class="orbit-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2z"/></svg></span>
           <span class="orbit-text"><strong>SMV / Loss Time</strong><small>এসএমভি ও লস টাইম</small></span>
         </button>
 
-        <button type="button" class="orbit-item" data-module="quality" style="--x:-0.95;--y:-0.31;--delay:0.30s;--accent:#e63b7a">
+        <button type="button" class="orbit-item" data-module="quality" style="--x:-0.87;--y:-0.5;--delay:0.32s;--accent:#e63b7a">
           <span class="orbit-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6l7-3z"/><path d="m9 12 2 2 4-4.5"/></svg></span>
           <span class="orbit-text"><strong>Quality &amp; DHU</strong><small>কোয়ালিটি ও ডিএইচইউ</small></span>
+        </button>
+        <button type="button" class="orbit-item" id="loginItem" data-module="login" style="--x:0;--y:1;--delay:0.20s;--accent:#f79009">
+          <span class="orbit-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg></span>
+          <span class="orbit-text"><strong id="loginItemTitle">Login</strong><small id="loginItemSub">অফিসার / অ্যাডমিন লগইন</small></span>
         </button>
       </nav>
 
@@ -587,7 +826,9 @@
           <div class="cols" id="panelCols"></div>
           <div class="skeleton" aria-hidden="true"><i></i><i></i><i></i></div>
         </div>
-        <p class="panel-foot"><span class="dot" aria-hidden="true"></span>ফ্রন্টএন্ড প্রিভিউ — ব্যাকএন্ড যুক্ত হলে এখানে লাইভ ডেটা দেখাবে।</p>
+        <div class="panel-entries" id="panelEntries"></div>
+        <button type="button" class="entry-btn" id="panelEntryBtn">＋ Data Entry <span style="font-family:'Hind Siliguri',sans-serif;font-weight:600">— ডেটা দিন</span></button>
+        <p class="panel-foot"><span class="dot" aria-hidden="true"></span><span id="panelFootText">View only — ডেটা দিতে মেনু থেকে Login করুন।</span></p>
         <button type="button" class="details-btn" id="detailsBtn">
           Details <span class="bn">— বিস্তারিত দেখুন</span>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
@@ -642,6 +883,7 @@
                 </select>
               </label>
             </div>
+            <button type="button" class="entry-btn" id="detailsEntryBtn" style="--panel-accent:var(--details-accent,#7c5cff);max-width:340px">＋ Data Entry <span style="font-family:'Hind Siliguri',sans-serif;font-weight:600">— এই সেক্টরে ডেটা দিন</span></button>
             <div class="details-kpis" id="detailsKpis"></div>
           </div>
 
@@ -664,8 +906,8 @@
             <div class="details-table-wrap">
               <table class="details-table">
                 <thead><tr id="detailsTableHead"></tr></thead>
-                <tbody>
-                  <tr class="empty-row"><td id="detailsEmptyCell">ব্যাকএন্ড যুক্ত হলে এখানে পুরো রিপোর্টের ডেটা দেখাবে।</td></tr>
+                <tbody id="detailsTableBody">
+                  <tr class="empty-row"><td id="detailsEmptyCell">এখনো কোনো ডেটা নেই — অফিসার Login করে ডেটা দিলে এখানে দেখাবে।</td></tr>
                 </tbody>
               </table>
             </div>
@@ -677,10 +919,210 @@
             <div class="breakdown-grid" id="breakdownGrid"></div>
           </div>
 
-          <p class="details-foot"><span class="dot" aria-hidden="true"></span>ফ্রন্টএন্ড ডিজাইন — ব্যাকএন্ড যুক্ত হলে এই পেজের সব মান লাইভ ডেটা থেকে আসবে।</p>
+          <p class="details-foot"><span class="dot" aria-hidden="true"></span>সব মান live database থেকে আসছে — officer ডেটা দিলেই এখানে দেখা যাবে।</p>
         </div>
       </section>
+      <!-- Login / officer profile / admin profile panel -->
+      <aside class="auth-panel" id="authPanel" aria-hidden="true" inert aria-labelledby="authTitle">
+        <div class="panel-head">
+          <span class="panel-icon" style="--panel-accent:#f79009" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg>
+          </span>
+          <div>
+            <h2 id="authTitle">Login</h2>
+            <p class="bn" id="authBn" style="margin:2px 0 0;font-family:'Hind Siliguri',sans-serif;font-size:13.5px;font-weight:600;color:#f79009">অফিসার / অ্যাডমিন লগইন</p>
+          </div>
+          <button type="button" class="panel-close" id="authClose" aria-label="Close login panel">×</button>
+        </div>
+        <div id="authContent"></div>
+      </aside>
+
+      <!-- Admin panel: lines, officers, PINs and all data -->
+      <section class="details-page admin-page" id="adminPage" aria-hidden="true" inert aria-labelledby="adminTitle" style="--details-accent:#f79009">
+        <div class="details-top">
+          <div class="details-inner">
+            <button type="button" class="back-btn" id="adminBack" aria-label="Back to menu">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+              <span>Back</span>
+            </button>
+            <div class="details-heading">
+              <span class="panel-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6l7-3z"/><path d="M9.5 12h5M12 9.5v5"/></svg>
+              </span>
+              <div>
+                <h2 id="adminTitle">Admin Panel</h2>
+                <p>অ্যাডমিন প্যানেল · সব ডেটার full control</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="details-inner">
+          <div class="details-kpis" id="adminStats"></div>
+          <div class="admin-tabs" role="tablist" aria-label="Admin sections">
+            <button type="button" class="admin-tab active" data-admin-tab="overview">Overview <span class="bn">সারসংক্ষেপ</span></button>
+            <button type="button" class="admin-tab" data-admin-tab="lines">Lines <span class="bn">লাইন</span></button>
+            <button type="button" class="admin-tab" data-admin-tab="officers">Officers <span class="bn">অফিসার ও PIN</span></button>
+            <button type="button" class="admin-tab" data-admin-tab="data">All Data <span class="bn">সব ডেটা</span></button>
+          </div>
+
+          <div class="admin-pane active" id="adminPane-overview">
+            <div class="perm-grid">
+              <div class="perm-card">
+                <span class="role-badge view">Public · সাধারণ</span>
+                <h4>View Only</h4>
+                <ul>
+                  <li>সব সেক্টরের রিপোর্ট দেখতে পারবে</li>
+                  <li>Details page-এ full report দেখতে পারবে</li>
+                  <li class="no">কোনো ডেটা দিতে পারবে না</li>
+                  <li class="no">Edit / Delete করতে পারবে না</li>
+                </ul>
+              </div>
+              <div class="perm-card">
+                <span class="role-badge officer">Officer · অফিসার</span>
+                <h4>Own Data Entry</h4>
+                <ul>
+                  <li>নিজের লাইনের ডেটা entry দিতে পারবে</li>
+                  <li>নিজের ডেটা edit ও delete করতে পারবে</li>
+                  <li>অন্য অফিসারের ডেটা দেখতে পারবে</li>
+                  <li class="no">অন্যের ডেটা edit / delete পারবে না</li>
+                  <li>নিজের PIN ও প্রোফাইল বদলাতে পারবে</li>
+                </ul>
+              </div>
+              <div class="perm-card">
+                <span class="role-badge admin">Admin · অ্যাডমিন</span>
+                <h4>Full Control</h4>
+                <ul>
+                  <li>সব ডেটা দেখা, edit ও delete</li>
+                  <li>কয়টা লাইন থাকবে তা তৈরি করা</li>
+                  <li>কোন লাইনে কোন অফিসার — assign করা</li>
+                  <li>অফিসারের প্রথম PIN দিয়ে দেওয়া</li>
+                  <li>যেকোনো সেক্টরে ডেটা entry দেওয়া</li>
+                </ul>
+              </div>
+            </div>
+            <p class="details-foot"><span class="dot" aria-hidden="true"></span>Backend connected — সব ডেটা Neon database-এ স্থায়ীভাবে save থাকে। Admin সবকিছু control করতে পারে, officer শুধু নিজের ডেটা বদলাতে পারে।</p>
+          </div>
+
+          <div class="admin-pane" id="adminPane-lines">
+            <div class="admin-grid">
+              <div class="admin-card">
+                <h3 id="lineFormTitle">Add Line <span class="bn">নতুন লাইন তৈরি করুন</span></h3>
+                <form id="lineForm">
+                  <input type="hidden" id="lineId" />
+                  <label class="field">Line Name <input id="lineName" required placeholder="Line 05" /></label>
+                  <div class="form-grid">
+                    <label class="field">Floor / Section
+                      <select id="lineFloor">
+                        <option>Sewing Floor 1</option><option>Sewing Floor 2</option><option>Sewing Floor 3</option>
+                      </select>
+                    </label>
+                    <label class="field">Running Style <input id="lineStyle" placeholder="Style no / name" /></label>
+                    <label class="field">Manpower <input id="lineManpower" type="number" min="0" inputmode="numeric" placeholder="0" /></label>
+                    <label class="field">Target / Hour <input id="lineTarget" type="number" min="0" inputmode="numeric" placeholder="0" /></label>
+                    <label class="field">SMV <input id="lineSmv" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00" /></label>
+                    <label class="field">Assign Officer
+                      <select id="lineOfficer"><option value="">— No officer —</option></select>
+                    </label>
+                  </div>
+                  <p class="form-error" id="lineFormError"></p>
+                  <div class="btn-row">
+                    <button type="submit" class="btn gold" id="lineSubmitBtn">Add Line</button>
+                    <button type="button" class="btn ghost" id="lineCancelBtn" style="display:none">Cancel</button>
+                  </div>
+                </form>
+              </div>
+              <div>
+                <div class="record-list" id="lineList"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="admin-pane" id="adminPane-officers">
+            <div class="admin-grid">
+              <div class="admin-card">
+                <h3 id="officerFormTitle">Add Officer <span class="bn">নতুন অফিসার ও প্রথম PIN দিন</span></h3>
+                <form id="officerForm">
+                  <input type="hidden" id="officerId" />
+                  <label class="field">Officer Name <input id="officerName" required placeholder="Officer name" /></label>
+                  <div class="form-grid">
+                    <label class="field">Login ID <input id="officerCode" required placeholder="OFF-03" /></label>
+                    <label class="field">Designation <input id="officerDesignation" placeholder="Production Officer" /></label>
+                    <label class="field">Phone <input id="officerPhone" type="tel" placeholder="01XXXXXXXXX" /></label>
+                    <label class="field">Assign Line
+                      <select id="officerLine"><option value="">— No line —</option></select>
+                    </label>
+                    <label class="field span2"><span id="officerPinLabel">First PIN (অফিসার পরে নিজে বদলে নেবে)</span>
+                      <input id="officerPin" type="password" inputmode="numeric" autocomplete="new-password" placeholder="4–6 digit PIN" />
+                    </label>
+                  </div>
+                  <p class="form-error" id="officerFormError"></p>
+                  <div class="btn-row">
+                    <button type="submit" class="btn gold" id="officerSubmitBtn">Add Officer</button>
+                    <button type="button" class="btn ghost" id="officerCancelBtn" style="display:none">Cancel</button>
+                  </div>
+                </form>
+              </div>
+              <div>
+                <div class="record-list" id="officerList"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="admin-pane" id="adminPane-data">
+            <div class="filter-bar">
+              <label>Sector / Module
+                <select id="adminDataFilter">
+                  <option value="all">All Sectors</option>
+                  <option value="summary">Summary Production</option>
+                  <option value="line">Line-wise Production</option>
+                  <option value="hourly">Hourly Target</option>
+                  <option value="smv">SMV / Loss Time</option>
+                  <option value="quality">Quality &amp; DHU</option>
+                </select>
+              </label>
+            </div>
+            <div class="record-list" id="adminDataList" style="margin-top:16px"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Data entry / edit modal -->
+      <div class="app-modal" id="entryModal" aria-hidden="true" inert role="dialog" aria-modal="true" aria-labelledby="entryModalTitle">
+        <div class="modal-card">
+          <div class="panel-head">
+            <div>
+              <h2 id="entryModalTitle">Data Entry</h2>
+              <p class="sub" id="entryModalSub"></p>
+            </div>
+            <button type="button" class="panel-close" id="entryModalClose" aria-label="Close data entry">×</button>
+          </div>
+          <form id="entryForm">
+            <div class="form-grid" id="entryFormFields"></div>
+            <p class="form-error" id="entryFormError"></p>
+            <div class="btn-row">
+              <button type="submit" class="btn green" id="entrySubmitBtn">Save Data</button>
+              <button type="button" class="btn ghost" id="entryCancelBtn">Cancel</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- Confirm modal -->
+      <div class="app-modal" id="confirmModal" aria-hidden="true" inert role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle">
+        <div class="modal-card" style="width:min(420px,100%)">
+          <h2 id="confirmTitle">Delete?</h2>
+          <p class="sub" id="confirmText"></p>
+          <div class="btn-row">
+            <button type="button" class="btn danger" id="confirmYes">Yes, Delete</button>
+            <button type="button" class="btn ghost" id="confirmNo">Cancel</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="toast" id="toast" role="status" aria-live="polite"></div>
     </main>
+
+    <button type="button" class="session-chip" id="sessionChip" aria-label="Open my profile"></button>
 
     <button type="button" class="theme-toggle" id="themeToggle" aria-label="Switch to dark mode">
       <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1462,6 +1904,7 @@
         }
         function closeMenu() {
           closePanel();
+          if (typeof closeAuth === "function") closeAuth(true);
           document.body.classList.remove("menu-open");
           orbitMenu.setAttribute("aria-hidden", "true");
           orbitMenu.setAttribute("inert", "");
@@ -1486,9 +1929,13 @@
           document.getElementById("panelCols").innerHTML = m.cols.map(function (c) {
             return "<span>" + c + "</span>";
           }).join("");
+          document.body.classList.remove("auth-open");
+          document.getElementById("authPanel").setAttribute("aria-hidden", "true");
+          document.getElementById("authPanel").setAttribute("inert", "");
           document.body.classList.add("panel-open");
           panel.setAttribute("aria-hidden", "false");
           panel.removeAttribute("inert");
+          if (typeof renderPanelData === "function") renderPanelData(key);
         }
 
         /* ---------- full details page for the open module ---------- */
@@ -1530,6 +1977,7 @@
               sec.items.map(function (it) { return "<li>" + it + "<b>—</b></li>"; }).join("") +
               "</ul></div>";
           }).join("");
+          if (typeof renderDetailsData === "function") renderDetailsData();
           detailsPage.scrollTop = 0;
           document.body.classList.add("details-open");
           detailsPage.setAttribute("aria-hidden", "false");
@@ -1567,15 +2015,1088 @@
         document.getElementById("panelClose").addEventListener("click", closePanel);
         document.addEventListener("click", function (e) {
           if (!document.body.classList.contains("menu-open")) return;
-          if (e.target.closest(".orbit-item, .void-wrap, .module-panel, .theme-toggle, .details-page")) return;
+          if (e.target.closest(".orbit-item, .void-wrap, .module-panel, .theme-toggle, .details-page, .auth-panel, .app-modal, .session-chip")) return;
           closeMenu();
         });
         document.addEventListener("keydown", function (e) {
           if (e.key !== "Escape") return;
-          if (document.body.classList.contains("details-open")) closeDetails();
+          if (document.getElementById("confirmModal").classList.contains("open")) closeConfirm();
+          else if (document.getElementById("entryModal").classList.contains("open")) closeEntryModal();
+          else if (document.body.classList.contains("admin-open")) closeAdmin();
+          else if (document.body.classList.contains("details-open")) closeDetails();
+          else if (document.body.classList.contains("auth-open")) closeAuth();
           else if (document.body.classList.contains("panel-open")) closePanel();
           else if (document.body.classList.contains("menu-open")) closeMenu();
         });
+
+        /* ===============================================================
+           Login, roles, data entry & admin panel (real backend).
+           Public: view only. Officer: data entry for own line, edit /
+           delete own data, view others' data only. Admin: full control
+           — lines, officer assignment, first PINs, all data.
+           All state comes from /api/* (Vercel + Neon Postgres); PINs and
+           permissions are enforced on the server, never in this page.
+           =============================================================== */
+        var uidSeq = 100;
+        function uid(prefix) { return prefix + (++uidSeq); }
+        function todayStr() {
+          var n = new Date();
+          return n.getFullYear() + "-" + String(n.getMonth() + 1).padStart(2, "0") + "-" + String(n.getDate()).padStart(2, "0");
+        }
+        function esc(v) {
+          return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) {
+            return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+          });
+        }
+        function num(v) { var n = parseFloat(v); return isNaN(n) ? 0 : n; }
+        function fmt(v) {
+          if (v === "" || v == null) return "—";
+          var n = parseFloat(v);
+          if (!isNaN(n) && String(v).trim() !== "" && /^-?[\d.]+$/.test(String(v).trim()))
+            return n.toLocaleString("en-US", { maximumFractionDigits: 2 });
+          return String(v);
+        }
+        function initials(name) {
+          return String(name || "?").trim().split(/\s+/).slice(0, 2).map(function (w) { return w[0]; }).join("").toUpperCase();
+        }
+
+        var DB = { lines: [], officers: [], entries: [] };
+        var setupNeeded = false;
+        var setupCodeRequired = false;
+        var dataLoaded = false;
+
+        function api(path, options) {
+          var opts = options || {};
+          opts.credentials = "same-origin";
+          opts.headers = Object.assign({ "Content-Type": "application/json" }, opts.headers || {});
+          if (opts.body && typeof opts.body !== "string") opts.body = JSON.stringify(opts.body);
+          return fetch(path, opts).then(function (res) {
+            return res.json().catch(function () { return {}; }).then(function (data) {
+              if (!res.ok || data.ok === false) {
+                var err = new Error(data.error || ("Server error (" + res.status + ")"));
+                err.status = res.status;
+                throw err;
+              }
+              return data;
+            });
+          });
+        }
+        function applyBootstrap(data) {
+          setupNeeded = !!data.setupNeeded;
+          setupCodeRequired = !!data.setupCodeRequired;
+          DB.lines = data.lines || [];
+          DB.officers = data.officers || [];
+          DB.entries = data.entries || [];
+          if (data.user) {
+            session = { role: data.user.role, officerId: data.user.role === "officer" ? data.user.id : null, user: data.user };
+            // Own profile fields (incl. phone) come with the session user;
+            // merge them into the officers list the profile screen reads.
+            if (data.user.role === "officer") {
+              var mine = DB.officers.filter(function (o) { return o.id === data.user.id; })[0];
+              if (mine) Object.assign(mine, data.user);
+              else DB.officers.push(data.user);
+            }
+          } else {
+            session = null;
+          }
+          dataLoaded = true;
+        }
+        function loadData() {
+          return api("/api/bootstrap").then(function (data) {
+            applyBootstrap(data);
+            updateSessionUI();
+            return data;
+          }).catch(function (err) {
+            toast("ডেটা load হয়নি — " + err.message, true);
+            return null;
+          });
+        }
+
+        var session = null; /* { role, officerId, user } from /api/bootstrap */
+        function isAdmin() { return !!session && session.role === "admin"; }
+        function currentOfficer() {
+          if (!session || session.role !== "officer") return null;
+          return DB.officers.filter(function (o) { return o.id === session.officerId; })[0] || null;
+        }
+        function lineById(id) { return DB.lines.filter(function (l) { return l.id === id; })[0] || null; }
+        function officerById(id) { return DB.officers.filter(function (o) { return o.id === id; })[0] || null; }
+        /* The core permission rule: admin edits everything; an officer
+           edits/deletes only entries they own; everyone else views. */
+        function canEditEntry(entry) {
+          if (isAdmin()) return true;
+          var me = currentOfficer();
+          return !!me && entry.officerId === me.id;
+        }
+        function entryTag(entry) {
+          if (isAdmin()) return '<span class="own-tag admin">Admin · Full</span>';
+          var me = currentOfficer();
+          if (me && entry.officerId === me.id) return '<span class="own-tag mine">My Data</span>';
+          if (me) return '<span class="own-tag other">View Only</span>';
+          return "";
+        }
+
+        var ENTRY_FIELDS = {
+          summary: [
+            { key: "style", label: "Style", type: "text", required: true, placeholder: "ST-1042" },
+            { key: "buyer", label: "Buyer", type: "text", placeholder: "Buyer name" },
+            { key: "target", label: "Day Target (pcs)", type: "number", required: true },
+            { key: "output", label: "Output (pcs)", type: "number", required: true }
+          ],
+          line: [
+            { key: "style", label: "Running Style", type: "text", required: true },
+            { key: "manpower", label: "Manpower", type: "number", required: true },
+            { key: "targetHr", label: "Target / Hour", type: "number", required: true },
+            { key: "output", label: "Output So Far (pcs)", type: "number", required: true }
+          ],
+          hourly: [
+            { key: "hour", label: "Hour", type: "select", required: true, options: ["8 AM","9 AM","10 AM","11 AM","12 PM","2 PM","3 PM","4 PM","5 PM","OT"] },
+            { key: "target", label: "Target (pcs)", type: "number", required: true },
+            { key: "achievement", label: "Achievement (pcs)", type: "number", required: true },
+            { key: "remarks", label: "Remarks", type: "text", placeholder: "Variance-এর কারণ (যদি থাকে)" }
+          ],
+          smv: [
+            { key: "style", label: "Style", type: "text", required: true },
+            { key: "smv", label: "SMV", type: "number", step: "0.01", required: true },
+            { key: "lossCategory", label: "Loss Category", type: "select", required: true, options: ["Machine Breakdown","Input Shortage","Absenteeism","Quality / Rework","Power Failure","Meeting / Training","Style Changeover","Waiting for Approval","Other"] },
+            { key: "lossMinutes", label: "Loss Minutes", type: "number", required: true },
+            { key: "reason", label: "Reason", type: "text", placeholder: "কেন loss হলো" }
+          ],
+          quality: [
+            { key: "checked", label: "Checked Qty", type: "number", required: true },
+            { key: "defects", label: "Total Defects", type: "number", required: true },
+            { key: "rework", label: "Rework Qty", type: "number" },
+            { key: "topDefect", label: "Top Defect", type: "select", options: ["Skip Stitch","Broken Stitch","Oil Stain","Measurement","Open Seam","Shade","Others"] }
+          ]
+        };
+        function pct(part, whole) { return whole > 0 ? Math.round((part / whole) * 1000) / 10 + "%" : "—"; }
+        function entrySummaryText(entry) {
+          var f = entry.fields;
+          if (entry.module === "summary") return esc(f.style) + " · Target " + fmt(f.target) + " · Output " + fmt(f.output) + " · " + pct(num(f.output), num(f.target));
+          if (entry.module === "line") return esc(f.style) + " · Manpower " + fmt(f.manpower) + " · Target/Hr " + fmt(f.targetHr) + " · Output " + fmt(f.output);
+          if (entry.module === "hourly") return esc(f.hour) + " · Target " + fmt(f.target) + " · Achieved " + fmt(f.achievement) + (f.remarks ? " · " + esc(f.remarks) : "");
+          if (entry.module === "smv") return esc(f.style) + " · SMV " + fmt(f.smv) + " · " + esc(f.lossCategory) + " · " + fmt(f.lossMinutes) + " min";
+          if (entry.module === "quality") return "Checked " + fmt(f.checked) + " · Defects " + fmt(f.defects) + " · DHU " + pct(num(f.defects), num(f.checked)) + " · " + esc(f.topDefect || "");
+          return "";
+        }
+        function entryRowCells(entry, list, index) {
+          var f = entry.fields;
+          var line = lineById(entry.lineId);
+          if (entry.module === "summary") return [f.style, f.buyer || "—", "—", fmt(f.target), fmt(f.output), pct(num(f.output), num(f.target)), fmt(num(f.target) - num(f.output))];
+          if (entry.module === "line") return [entry.lineName, f.style, fmt(f.manpower), fmt(line && line.smv !== "" ? line.smv : "—"), fmt(f.targetHr), fmt(f.output), pct(num(f.output), num(f.targetHr) * 8)];
+          if (entry.module === "hourly") {
+            var cumulative = (list || []).slice(0, (index || 0) + 1).reduce(function (a, e) { return a + num(e.fields.achievement); }, 0);
+            return [f.hour, fmt(f.target), fmt(f.achievement), fmt(cumulative), fmt(num(f.achievement) - num(f.target)), pct(num(f.achievement) - num(f.target), num(f.target)), f.remarks || "—"];
+          }
+          if (entry.module === "smv") return [entry.lineName, f.style, fmt(f.smv), "—", "—", fmt(f.lossMinutes), f.lossCategory];
+          if (entry.module === "quality") return [entry.lineName, fmt(f.checked), fmt(f.defects), pct(num(f.defects), num(f.checked)), fmt(f.rework || 0), f.topDefect || "—", num(f.checked) && num(f.defects) / num(f.checked) <= 0.05 ? "OK" : "Watch"];
+          return [];
+        }
+        function sumEntries(list, key) { return list.reduce(function (a, e) { return a + num(e.fields[key]); }, 0); }
+        function moduleKpiValues(key, list) {
+          if (!list.length) return null;
+          if (key === "summary") {
+            var t = sumEntries(list, "target"), o = sumEntries(list, "output");
+            return [fmt(o), fmt(t), pct(o, t), pct(o, t)];
+          }
+          if (key === "line") {
+            var lines = {}; list.forEach(function (e) { lines[e.lineId] = 1; });
+            return [Object.keys(lines).length, fmt(sumEntries(list, "manpower")), pct(sumEntries(list, "output"), sumEntries(list, "targetHr") * 8), "—"];
+          }
+          if (key === "hourly") {
+            var last = list[list.length - 1];
+            return [last.fields.hour, fmt(last.fields.target), fmt(last.fields.achievement), fmt(num(last.fields.achievement) - num(last.fields.target))];
+          }
+          if (key === "smv") {
+            var avg = list.reduce(function (a, e) { return a + num(e.fields.smv); }, 0) / list.length;
+            return [Math.round(avg * 100) / 100, "—", "—", fmt(sumEntries(list, "lossMinutes"))];
+          }
+          if (key === "quality") {
+            var c = sumEntries(list, "checked"), d = sumEntries(list, "defects");
+            return [pct(d, c), fmt(d), fmt(sumEntries(list, "rework")), d / Math.max(c, 1) <= 0.05 ? "Pass" : "Watch"];
+          }
+          return null;
+        }
+
+        var toastTimer = null;
+        function toast(msg, isError) {
+          var el = document.getElementById("toast");
+          el.textContent = msg;
+          el.classList.toggle("error", !!isError);
+          el.classList.add("show");
+          clearTimeout(toastTimer);
+          toastTimer = setTimeout(function () { el.classList.remove("show"); }, 3200);
+        }
+
+        /* ---------- summary panel: live entries + permissions ---------- */
+        function renderPanelData(key) {
+          var m = MODULES[key];
+          var list = DB.entries.filter(function (e) { return e.module === key; });
+          var values = moduleKpiValues(key, list);
+          if (values) {
+            document.getElementById("panelKpis").innerHTML = m.kpis.map(function (k, i) {
+              return '<div class="kpi"><b>' + esc(values[i]) + "</b><span>" + k + "</span></div>";
+            }).join("");
+          }
+          var foot = document.getElementById("panelFootText");
+          if (!dataLoaded) foot.textContent = "Loading data…";
+          else if (isAdmin()) foot.textContent = "Admin — সব ডেটা edit / delete করতে পারবেন।";
+          else if (currentOfficer()) foot.textContent = "নিজের ডেটা edit / delete পারবেন, অন্যেরটা শুধু দেখতে পারবেন।";
+          else foot.textContent = "View only — ডেটা দিতে মেনু থেকে Login করুন।";
+          var box = document.getElementById("panelEntries");
+          var skeleton = panel.querySelector(".skeleton");
+          if (skeleton) skeleton.style.display = list.length ? "none" : "";
+          if (!list.length) { box.innerHTML = ""; return; }
+          box.innerHTML = list.slice(-4).reverse().map(function (e) {
+            return '<div class="entry-mini"><div class="top"><strong>' + esc(e.lineName) + '</strong>' +
+              '<span class="owner">' + esc(e.officerName) + " · " + esc(e.date) + "</span>" + entryTag(e) + "</div>" +
+              '<div class="vals">' + entrySummaryText(e) + "</div>" +
+              (canEditEntry(e)
+                ? '<div class="row-actions"><button type="button" class="mini-btn" data-edit-entry="' + e.id + '">Edit</button>' +
+                  '<button type="button" class="mini-btn danger" data-delete-entry="' + e.id + '">Delete</button></div>'
+                : "") +
+              "</div>";
+          }).join("");
+          bindEntryButtons(box);
+        }
+        function bindEntryButtons(root) {
+          Array.prototype.forEach.call(root.querySelectorAll("[data-edit-entry]"), function (b) {
+            b.addEventListener("click", function () { openEntryModal(null, b.getAttribute("data-edit-entry")); });
+          });
+          Array.prototype.forEach.call(root.querySelectorAll("[data-delete-entry]"), function (b) {
+            b.addEventListener("click", function () { askDeleteEntry(b.getAttribute("data-delete-entry")); });
+          });
+        }
+
+        /* ---------- details page: filtered real entries ---------- */
+        function refreshLineFilter() {
+          var sel = document.getElementById("filterLine");
+          var keep = sel.value;
+          sel.innerHTML = '<option value="all">All Lines</option>' + DB.lines.map(function (l) {
+            return '<option value="' + l.id + '">' + esc(l.name) + "</option>";
+          }).join("");
+          sel.value = DB.lines.some(function (l) { return l.id === keep; }) ? keep : "all";
+        }
+        function filteredEntries(key) {
+          var date = document.getElementById("filterDate").value;
+          var shift = document.getElementById("filterShift").value;
+          var floor = document.getElementById("filterFloor").value;
+          var lineId = document.getElementById("filterLine").value;
+          return DB.entries.filter(function (e) {
+            if (e.module !== key) return false;
+            if (date && e.date !== date) return false;
+            if (shift && e.shift !== shift) return false;
+            if (lineId !== "all" && e.lineId !== lineId) return false;
+            if (floor !== "All Floors") {
+              var line = lineById(e.lineId);
+              if (!line || line.floor !== floor) return false;
+            }
+            return true;
+          });
+        }
+        function renderDetailsData() {
+          if (!currentKey || !MODULES[currentKey]) return;
+          refreshLineFilter();
+          var m = MODULES[currentKey], d = m.details;
+          var list = filteredEntries(currentKey);
+          var values = moduleKpiValues(currentKey, list);
+          document.getElementById("detailsKpis").innerHTML = d.kpis.map(function (k, i) {
+            var v = values && i < values.length ? values[i] : "—";
+            if (i >= 4 && list.length) {
+              if (currentKey === "summary" && i === 4) v = DB.lines.filter(function (l) { return l.officerId; }).length;
+              if (currentKey === "summary" && i === 5) v = fmt(DB.lines.reduce(function (a, l) { return a + num(l.manpower); }, 0));
+              if (currentKey === "summary" && i === 7) v = fmt(Math.max(0, sumEntries(list, "target") - sumEntries(list, "output")));
+              if (currentKey === "line" && i === 4) v = fmt(sumEntries(list, "output"));
+              if (currentKey === "line" && i === 5) v = fmt(sumEntries(list, "targetHr"));
+              if (currentKey === "hourly" && i === 4) v = fmt(sumEntries(list, "target"));
+              if (currentKey === "hourly" && i === 5) v = fmt(sumEntries(list, "achievement"));
+              if (currentKey === "hourly" && i === 6) v = pct(sumEntries(list, "achievement"), sumEntries(list, "target"));
+              if (currentKey === "smv" && i === 7) v = "—";
+              if (currentKey === "quality" && i === 4) v = fmt(sumEntries(list, "checked") - sumEntries(list, "defects"));
+              if (currentKey === "quality" && i === 7) v = list[list.length - 1].fields.topDefect || "—";
+            }
+            return '<div class="kpi"><b>' + esc(v) + "</b><span>" + k[0] + "</span><small>" + k[1] + "</small></div>";
+          }).join("");
+          /* chart from real entry values when present */
+          var primary = { summary: "output", line: "output", hourly: "achievement", smv: "lossMinutes", quality: "defects" }[currentKey];
+          if (list.length) {
+            var max = Math.max.apply(null, list.map(function (e) { return num(e.fields[primary]); }).concat([1]));
+            document.getElementById("chartBars").innerHTML = list.map(function (e) {
+              return '<i style="height:' + Math.max(6, Math.round(num(e.fields[primary]) / max * 92)) + '%;background:linear-gradient(180deg,' + m.accent + ',color-mix(in srgb,' + m.accent + ' 55%,#1b1040))"></i>';
+            }).join("");
+            document.getElementById("chartLabels").innerHTML = list.map(function (e) {
+              return "<span>" + esc(currentKey === "hourly" ? e.fields.hour : e.lineName) + "</span>";
+            }).join("");
+          }
+          var head = d.table.cols.concat(["Officer"]);
+          if (session) head = head.concat(["Action"]);
+          document.getElementById("detailsTableHead").innerHTML = head.map(function (c) { return "<th>" + c + "</th>"; }).join("");
+          var body = document.getElementById("detailsTableBody");
+          if (!list.length) {
+            body.innerHTML = '<tr class="empty-row"><td colspan="' + head.length + '">এই filter-এ কোনো ডেটা নেই — অফিসার Login করে ডেটা দিলে এখানে দেখাবে।</td></tr>';
+            return;
+          }
+          body.innerHTML = list.map(function (e, idx) {
+            var cells = entryRowCells(e, list, idx).map(function (c, ci) {
+              return '<td data-label="' + esc(d.table.cols[ci] || "") + '">' + esc(c) + "</td>";
+            }).join("");
+            cells += '<td class="muted-cell" data-label="Officer">' + esc(e.officerName) + "</td>";
+            if (session) {
+              cells += '<td data-label="Action">' + (canEditEntry(e)
+                ? '<div class="row-actions"><button type="button" class="mini-btn" data-edit-entry="' + e.id + '">Edit</button><button type="button" class="mini-btn danger" data-delete-entry="' + e.id + '">Delete</button></div>'
+                : '<span class="own-tag other">View Only</span>') + "</td>";
+            }
+            return "<tr>" + cells + "</tr>";
+          }).join("");
+          bindEntryButtons(body);
+        }
+        ["filterDate", "filterShift", "filterFloor", "filterLine"].forEach(function (id) {
+          document.getElementById(id).addEventListener("change", function () {
+            if (document.body.classList.contains("details-open")) renderDetailsData();
+          });
+        });
+
+        /* ---------- login / profile panel ---------- */
+        var authPanel = document.getElementById("authPanel");
+        var authContent = document.getElementById("authContent");
+        function openAuth() {
+          closePanel();
+          orbitItems.forEach(function (b) { b.classList.toggle("active", b.id === "loginItem"); });
+          renderAuth();
+          document.body.classList.add("panel-open");
+          document.body.classList.add("auth-open");
+          authPanel.setAttribute("aria-hidden", "false");
+          authPanel.removeAttribute("inert");
+        }
+        function closeAuth() {
+          document.body.classList.remove("auth-open");
+          document.body.classList.remove("panel-open");
+          authPanel.setAttribute("aria-hidden", "true");
+          authPanel.setAttribute("inert", "");
+          orbitItems.forEach(function (b) { if (b.id === "loginItem") b.classList.remove("active"); });
+        }
+        document.getElementById("authClose").addEventListener("click", closeAuth);
+        document.getElementById("loginItem").addEventListener("click", openAuth);
+        document.getElementById("sessionChip").addEventListener("click", function () {
+          if (!document.body.classList.contains("menu-open")) {
+            document.body.classList.add("menu-open");
+            orbitMenu.removeAttribute("aria-hidden");
+            orbitMenu.removeAttribute("inert");
+            wrap.setAttribute("aria-expanded", "true");
+            setTimeout(resize, 580);
+          }
+          openAuth();
+        });
+
+        function renderAuth() {
+          if (!session) renderLogin();
+          else if (isAdmin()) renderAdminProfile();
+          else renderOfficerProfile();
+        }
+        function renderLogin() {
+          if (setupNeeded) return renderSetup();
+          document.getElementById("authTitle").textContent = "Login";
+          document.getElementById("authBn").textContent = "অফিসার / অ্যাডমিন লগইন";
+          authContent.innerHTML =
+            '<p class="sub">Login ছাড়া সবাই শুধু রিপোর্ট <b>দেখতে</b> পারবে। Officer login করলে নিজের লাইনের ডেটা দিতে পারবে, Admin login করলে সবকিছুর full control পাবে।</p>' +
+            '<form id="loginForm">' +
+              '<label class="field">Login ID <input id="loginId" aria-label="Login ID" autocomplete="username" placeholder="Your login ID" required /></label>' +
+              '<label class="field">PIN <input id="loginPin" aria-label="PIN" type="password" inputmode="numeric" autocomplete="current-password" placeholder="••••" required /></label>' +
+              '<p class="form-error" id="loginError"></p>' +
+              '<button type="submit" class="btn gold block" id="loginSubmitBtn">Login — প্রবেশ করুন</button>' +
+            "</form>";
+          document.getElementById("loginForm").addEventListener("submit", function (e) {
+            e.preventDefault();
+            var err = document.getElementById("loginError");
+            var btn = document.getElementById("loginSubmitBtn");
+            err.classList.remove("show");
+            btn.disabled = true; btn.textContent = "Login হচ্ছে…";
+            api("/api/auth/login", { method: "POST", body: {
+              loginId: document.getElementById("loginId").value.trim(),
+              pin: document.getElementById("loginPin").value.trim()
+            } }).then(function () {
+              return loadData();
+            }).then(function () {
+              afterLogin(isAdmin()
+                ? "Admin হিসেবে login হয়েছে — Admin Panel থেকে সব control করুন।"
+                : ((currentOfficer() ? currentOfficer().name : "Officer") + " হিসেবে login হয়েছে — এখন নিজের লাইনের ডেটা দিতে পারবেন।"));
+            }).catch(function (error) {
+              err.textContent = error.message || "Login ID বা PIN ভুল হয়েছে। আবার চেষ্টা করুন।";
+              err.classList.add("show");
+              btn.disabled = false; btn.textContent = "Login — প্রবেশ করুন";
+            });
+          });
+        }
+        function renderSetup() {
+          document.getElementById("authTitle").textContent = "First Admin Setup";
+          document.getElementById("authBn").textContent = "প্রথম অ্যাডমিন তৈরি করুন";
+          authContent.innerHTML =
+            '<p class="sub">এখনো কোনো Admin তৈরি হয়নি। প্রথম Admin তৈরি করুন — তৈরি হয়ে গেলে এই setup <b>স্থায়ীভাবে বন্ধ</b> হয়ে যাবে, আর কেউ নতুন Admin বানাতে পারবে না।</p>' +
+            '<form id="setupForm">' +
+              '<label class="field">Admin Name <input id="setupName" autocomplete="name" placeholder="Admin name" required /></label>' +
+              '<label class="field">Login ID <input id="setupLoginId" autocomplete="username" value="admin" required /></label>' +
+              '<div class="form-grid">' +
+                '<label class="field">PIN <input id="setupPin" type="password" inputmode="numeric" autocomplete="new-password" placeholder="4–6 digit" required /></label>' +
+                '<label class="field">Confirm PIN <input id="setupPinConfirm" type="password" inputmode="numeric" autocomplete="new-password" required /></label>' +
+              "</div>" +
+              (setupCodeRequired
+                ? '<label class="field">Setup Code <input id="setupCode" type="password" autocomplete="off" placeholder="Vercel-এ দেওয়া ADMIN_SETUP_CODE" required /></label>'
+                : "") +
+              '<p class="form-error" id="setupError"></p>' +
+              '<button type="submit" class="btn gold block" id="setupSubmitBtn">Create Admin — অ্যাডমিন তৈরি করুন</button>' +
+            "</form>";
+          document.getElementById("setupForm").addEventListener("submit", function (e) {
+            e.preventDefault();
+            var err = document.getElementById("setupError");
+            var btn = document.getElementById("setupSubmitBtn");
+            err.classList.remove("show");
+            var pin = document.getElementById("setupPin").value.trim();
+            if (pin !== document.getElementById("setupPinConfirm").value.trim()) {
+              err.textContent = "PIN আর Confirm PIN মিলছে না।";
+              err.classList.add("show");
+              return;
+            }
+            btn.disabled = true; btn.textContent = "তৈরি হচ্ছে…";
+            var codeEl = document.getElementById("setupCode");
+            api("/api/setup/admin", { method: "POST", body: {
+              name: document.getElementById("setupName").value.trim(),
+              loginId: document.getElementById("setupLoginId").value.trim(),
+              pin: pin,
+              setupCode: codeEl ? codeEl.value : undefined
+            } }).then(function () {
+              return loadData();
+            }).then(function () {
+              afterLogin("Admin তৈরি হয়েছে — এখন Admin Panel থেকে লাইন আর officer তৈরি করুন।");
+            }).catch(function (error) {
+              err.textContent = error.message || "Admin তৈরি হয়নি। আবার চেষ্টা করুন।";
+              err.classList.add("show");
+              btn.disabled = false; btn.textContent = "Create Admin — অ্যাডমিন তৈরি করুন";
+            });
+          });
+        }
+        function afterLogin(msg) {
+          updateSessionUI();
+          renderAuth();
+          if (currentKey && document.body.classList.contains("panel-open") && !document.body.classList.contains("auth-open")) renderPanelData(currentKey);
+          toast(msg);
+        }
+        function logout() {
+          api("/api/auth/logout", { method: "POST", body: {} }).catch(function () {}).then(function () {
+            session = null;
+            return loadData();
+          }).then(function () {
+            updateSessionUI();
+            renderAuth();
+            toast("Logout হয়েছে — এখন view only মোডে আছেন।");
+          });
+        }
+        function updateSessionUI() {
+          var chip = document.getElementById("sessionChip");
+          document.body.classList.toggle("logged-in", !!session);
+          var title = document.getElementById("loginItemTitle");
+          var sub = document.getElementById("loginItemSub");
+          if (isAdmin()) {
+            chip.innerHTML = '<span class="avatar admin">' + esc(initials(session.user.name)) + '</span><span><strong>' + esc(session.user.name) + '</strong><small>Admin · Full Control · Profile</small></span>';
+            title.textContent = "Admin Profile";
+            sub.textContent = "অ্যাডমিন প্যানেল ও প্রোফাইল";
+          } else if (currentOfficer()) {
+            var o = currentOfficer();
+            var line = lineById(o.lineId);
+            chip.innerHTML = '<span class="avatar">' + esc(initials(o.name)) + "</span><span><strong>" + esc(o.name) + "</strong><small>" + esc(o.code) + (line ? " · " + esc(line.name) : "") + "</small></span>";
+            title.textContent = o.name;
+            sub.textContent = "আমার প্রোফাইল" + (line ? " · " + line.name : "");
+          } else {
+            chip.innerHTML = "";
+            title.textContent = "Login";
+            sub.textContent = "অফিসার / অ্যাডমিন লগইন";
+          }
+          if (currentKey) renderPanelData(currentKey);
+          if (document.body.classList.contains("details-open")) renderDetailsData();
+        }
+
+        function pinChangeFormHtml(prefix) {
+          return '<form id="' + prefix + 'PinForm">' +
+            '<label class="field">Current PIN <input id="' + prefix + 'PinCurrent" type="password" inputmode="numeric" autocomplete="current-password" required /></label>' +
+            '<div class="form-grid">' +
+              '<label class="field">New PIN <input id="' + prefix + 'PinNew" type="password" inputmode="numeric" autocomplete="new-password" placeholder="4–6 digit" required /></label>' +
+              '<label class="field">Confirm PIN <input id="' + prefix + 'PinConfirm" type="password" inputmode="numeric" autocomplete="new-password" required /></label>' +
+            "</div>" +
+            '<p class="form-error" id="' + prefix + 'PinError"></p>' +
+            '<p class="form-ok" id="' + prefix + 'PinOk"></p>' +
+            '<button type="submit" class="btn ghost block">Change PIN — PIN বদলান</button></form>';
+        }
+        function bindPinChange(prefix) {
+          document.getElementById(prefix + "PinForm").addEventListener("submit", function (e) {
+            e.preventDefault();
+            var cur = document.getElementById(prefix + "PinCurrent").value.trim();
+            var next = document.getElementById(prefix + "PinNew").value.trim();
+            var confirm = document.getElementById(prefix + "PinConfirm").value.trim();
+            var err = document.getElementById(prefix + "PinError");
+            var ok = document.getElementById(prefix + "PinOk");
+            err.classList.remove("show"); ok.classList.remove("show");
+            function fail(msg) { err.textContent = msg; err.classList.add("show"); }
+            if (!/^\d{4,6}$/.test(next)) return fail("New PIN 4–6 digit-এর হতে হবে।");
+            if (next !== confirm) return fail("New PIN আর Confirm PIN মিলছে না।");
+            api("/api/auth/change-pin", { method: "POST", body: { currentPin: cur, newPin: next } })
+              .then(function () {
+                e.target.reset();
+                ok.textContent = "PIN বদলে গেছে। পরের login থেকে নতুন PIN ব্যবহার করুন।";
+                ok.classList.add("show");
+                toast("PIN বদলে গেছে।");
+              })
+              .catch(function (error) { fail(error.message || "PIN বদলায়নি।"); });
+          });
+        }
+
+        function renderOfficerProfile() {
+          var o = currentOfficer();
+          if (!o) { session = null; updateSessionUI(); renderLogin(); return; }
+          var line = lineById(o.lineId);
+          var myEntries = DB.entries.filter(function (e) { return e.officerId === o.id; });
+          document.getElementById("authTitle").textContent = "My Profile";
+          document.getElementById("authBn").textContent = "অফিসার প্রোফাইল";
+          authContent.innerHTML =
+            '<div class="profile-head"><span class="avatar">' + esc(initials(o.name)) + "</span><div>" +
+              "<h2>" + esc(o.name) + '</h2><span class="role-badge officer">Officer</span></div></div>' +
+            '<div class="profile-meta">' +
+              "<div><span>Login ID</span><b>" + esc(o.code) + "</b></div>" +
+              "<div><span>Designation</span><b>" + esc(o.designation || "—") + "</b></div>" +
+              "<div><span>My Line</span><b>" + (line ? esc(line.name) + " · " + esc(line.floor) : "Admin এখনো লাইন assign করেনি") + "</b></div>" +
+              "<div><span>Running Style</span><b>" + (line && line.style ? esc(line.style) : "—") + "</b></div>" +
+              "<div><span>My Data Entries</span><b>" + myEntries.length + "</b></div>" +
+            "</div>" +
+            (line
+              ? '<div class="auth-section"><h3>Data Entry <span class="bn">কোন সেক্টরে ডেটা দেবেন?</span></h3>' +
+                '<label class="field">Sector / Module <select id="profileEntryModule">' +
+                  Object.keys(MODULES).map(function (k) { return '<option value="' + k + '">' + MODULES[k].title + "</option>"; }).join("") +
+                '</select></label><button type="button" class="btn green block" id="profileEntryBtn">＋ Data Entry — ডেটা দিন</button></div>'
+              : '<p class="form-error show" style="margin-top:16px">আপনার কোনো লাইন assign করা নেই। Admin লাইন assign করলে ডেটা দিতে পারবেন।</p>') +
+            '<div class="auth-section"><h3>Edit Profile <span class="bn">নিজের তথ্য বদলান</span></h3>' +
+              '<form id="profileForm">' +
+                '<label class="field">Name <input id="profileName" value="' + esc(o.name) + '" required /></label>' +
+                '<div class="form-grid">' +
+                  '<label class="field">Designation <input id="profileDesignation" value="' + esc(o.designation || "") + '" /></label>' +
+                  '<label class="field">Phone <input id="profilePhone" type="tel" value="' + esc(o.phone || "") + '" placeholder="01XXXXXXXXX" /></label>' +
+                "</div>" +
+                '<p class="form-ok" id="profileOk"></p>' +
+                '<button type="submit" class="btn ghost block">Save Profile</button>' +
+              "</form></div>" +
+            '<div class="auth-section"><h3>Change PIN <span class="bn">Admin-এর দেওয়া PIN বদলে নিজের PIN রাখুন</span></h3>' +
+              pinChangeFormHtml("officer") + "</div>" +
+            '<div class="btn-row"><button type="button" class="btn danger" id="logoutBtn">Logout</button></div>';
+          if (line) {
+            document.getElementById("profileEntryBtn").addEventListener("click", function () {
+              openEntryModal(document.getElementById("profileEntryModule").value, null);
+            });
+          }
+          document.getElementById("profileForm").addEventListener("submit", function (e) {
+            e.preventDefault();
+            api("/api/auth/profile", { method: "PATCH", body: {
+              name: document.getElementById("profileName").value.trim(),
+              designation: document.getElementById("profileDesignation").value.trim(),
+              phone: document.getElementById("profilePhone").value.trim()
+            } }).then(function () {
+              return loadData();
+            }).then(function () {
+              renderOfficerProfile();
+              toast("প্রোফাইল save হয়েছে।");
+            }).catch(function (error) { toast(error.message || "প্রোফাইল save হয়নি।", true); });
+          });
+          bindPinChange("officer");
+          document.getElementById("logoutBtn").addEventListener("click", logout);
+        }
+
+        function renderAdminProfile() {
+          document.getElementById("authTitle").textContent = "Admin Profile";
+          document.getElementById("authBn").textContent = "অ্যাডমিন প্রোফাইল";
+          authContent.innerHTML =
+            '<div class="profile-head"><span class="avatar admin">' + esc(initials(session.user.name)) + '</span><div>' +
+              '<h2>' + esc(session.user.name) + '</h2><span class="role-badge admin">Admin · Full Control</span></div></div>' +
+            '<div class="profile-meta">' +
+              "<div><span>Total Lines</span><b>" + DB.lines.length + "</b></div>" +
+              "<div><span>Total Officers</span><b>" + DB.officers.length + "</b></div>" +
+              "<div><span>Total Data Entries</span><b>" + DB.entries.length + "</b></div>" +
+            "</div>" +
+            '<button type="button" class="btn gold block" id="openAdminBtn">Admin Panel — প্যানেল খুলুন</button>' +
+            '<div class="auth-section"><h3>Data Entry <span class="bn">যেকোনো সেক্টরে ডেটা দিন</span></h3>' +
+              '<label class="field">Sector / Module <select id="adminEntryModule">' +
+                Object.keys(MODULES).map(function (k) { return '<option value="' + k + '">' + MODULES[k].title + "</option>"; }).join("") +
+              '</select></label><button type="button" class="btn green block" id="adminEntryBtn">＋ Data Entry — ডেটা দিন</button></div>' +
+            '<div class="auth-section"><h3>Change Admin PIN <span class="bn">অ্যাডমিন PIN বদলান</span></h3>' +
+              pinChangeFormHtml("admin") + "</div>" +
+            '<div class="btn-row"><button type="button" class="btn danger" id="logoutBtn">Logout</button></div>';
+          document.getElementById("openAdminBtn").addEventListener("click", openAdmin);
+          document.getElementById("adminEntryBtn").addEventListener("click", function () {
+            openEntryModal(document.getElementById("adminEntryModule").value, null);
+          });
+          bindPinChange("admin");
+          document.getElementById("logoutBtn").addEventListener("click", logout);
+        }
+
+        /* ---------- data entry modal ---------- */
+        var entryModal = document.getElementById("entryModal");
+        var editingEntryId = null;
+        var entryModuleKey = null;
+        function openEntryModal(moduleKey, entryId) {
+          if (!session) { openAuth(); toast("ডেটা দিতে আগে Login করুন।", true); return; }
+          var entry = entryId ? DB.entries.filter(function (e) { return e.id === entryId; })[0] : null;
+          if (entry && !canEditEntry(entry)) { toast("এটা অন্য অফিসারের ডেটা — আপনি শুধু দেখতে পারবেন, edit করতে পারবেন না।", true); return; }
+          entryModuleKey = entry ? entry.module : moduleKey;
+          editingEntryId = entry ? entry.id : null;
+          var m = MODULES[entryModuleKey];
+          var me = currentOfficer();
+          document.getElementById("entryModalTitle").textContent = (entry ? "Edit Data — " : "Data Entry — ") + m.title;
+          document.getElementById("entryModalSub").textContent = isAdmin()
+            ? "Admin হিসেবে যেকোনো লাইনের ডেটা দিতে / বদলাতে পারবেন।"
+            : "আপনার নিজের লাইনের ডেটা দিন। এই ডেটা শুধু আপনি (আর Admin) edit / delete করতে পারবেন।";
+          document.getElementById("entrySubmitBtn").textContent = entry ? "Save Changes" : "Save Data";
+          var lineOptions = DB.lines.map(function (l) {
+            var selected = entry ? entry.lineId === l.id : (me ? me.lineId === l.id : false);
+            return '<option value="' + l.id + '"' + (selected ? " selected" : "") + ">" + esc(l.name) + " · " + esc(l.floor) + "</option>";
+          }).join("");
+          var officerOptions = '<option value="">— Admin (no officer) —</option>' + DB.officers.map(function (o) {
+            var selected = entry ? entry.officerId === o.id : false;
+            return '<option value="' + o.id + '"' + (selected ? " selected" : "") + ">" + esc(o.name) + " (" + esc(o.code) + ")</option>";
+          }).join("");
+          var html =
+            '<label class="field">Line <select id="entryLine"' + (me ? " disabled" : "") + ">" + lineOptions + "</select>" +
+            (me ? '<span class="hint-text">আপনার assign করা লাইন</span>' : "") + "</label>" +
+            (isAdmin() ? '<label class="field">Data Owner (Officer) <select id="entryOfficer">' + officerOptions + '</select><span class="hint-text">যে অফিসারের ডেটা, সে নিজে পরে edit করতে পারবে</span></label>' : "") +
+            '<label class="field">Date <input id="entryDate" type="date" value="' + esc(entry ? entry.date : todayStr()) + '" required /></label>' +
+            '<label class="field">Shift <select id="entryShift">' +
+              ["General Shift","Morning Shift","Night Shift","Overtime"].map(function (s) {
+                return '<option' + (entry && entry.shift === s ? " selected" : "") + ">" + s + "</option>";
+              }).join("") + "</select></label>";
+          html += ENTRY_FIELDS[entryModuleKey].map(function (f) {
+            var val = entry ? entry.fields[f.key] : "";
+            var span = f.type === "text" && (f.key === "remarks" || f.key === "reason") ? " span2" : "";
+            if (f.type === "select") {
+              return '<label class="field' + span + '">' + f.label + ' <select aria-label="' + f.label + '" id="entryField_' + f.key + '"' + (f.required ? " required" : "") + ">" +
+                f.options.map(function (op) { return '<option' + (val === op ? " selected" : "") + ">" + esc(op) + "</option>"; }).join("") +
+                "</select></label>";
+            }
+            return '<label class="field' + span + '">' + f.label +
+              ' <input aria-label="' + f.label + '" id="entryField_' + f.key + '" type="' + f.type + '"' +
+              (f.type === "number" ? ' min="0" step="' + (f.step || "1") + '" inputmode="decimal"' : "") +
+              ' value="' + esc(val == null ? "" : val) + '" placeholder="' + esc(f.placeholder || "") + '"' +
+              (f.required ? " required" : "") + " /></label>";
+          }).join("");
+          document.getElementById("entryFormFields").innerHTML = html;
+          document.getElementById("entryFormError").classList.remove("show");
+          entryModal.classList.add("open");
+          entryModal.setAttribute("aria-hidden", "false");
+          entryModal.removeAttribute("inert");
+          var first = entryModal.querySelector("input, select");
+          if (first) first.focus({ preventScroll: true });
+        }
+        function closeEntryModal() {
+          entryModal.classList.remove("open");
+          entryModal.setAttribute("aria-hidden", "true");
+          entryModal.setAttribute("inert", "");
+          editingEntryId = null;
+        }
+        document.getElementById("entryModalClose").addEventListener("click", closeEntryModal);
+        document.getElementById("entryCancelBtn").addEventListener("click", closeEntryModal);
+        entryModal.addEventListener("click", function (e) { if (e.target === entryModal) closeEntryModal(); });
+        document.getElementById("panelEntryBtn").addEventListener("click", function () {
+          if (currentKey) openEntryModal(currentKey, null);
+        });
+        document.getElementById("detailsEntryBtn").addEventListener("click", function () {
+          if (currentKey) openEntryModal(currentKey, null);
+        });
+        document.getElementById("entryForm").addEventListener("submit", function (e) {
+          e.preventDefault();
+          var err = document.getElementById("entryFormError");
+          var me = currentOfficer();
+          var lineId = me ? me.lineId : document.getElementById("entryLine").value;
+          var line = lineById(lineId);
+          if (!line) {
+            err.textContent = me ? "আপনার কোনো লাইন assign করা নেই — Admin-কে লাইন assign করতে বলুন।" : "আগে Admin Panel থেকে লাইন তৈরি করুন।";
+            err.classList.add("show");
+            return;
+          }
+          var fields = {};
+          var invalid = false;
+          ENTRY_FIELDS[entryModuleKey].forEach(function (f) {
+            var v = document.getElementById("entryField_" + f.key).value.trim();
+            if (f.required && v === "") invalid = true;
+            if (f.type === "number" && v !== "" && (isNaN(parseFloat(v)) || parseFloat(v) < 0)) invalid = true;
+            fields[f.key] = f.type === "number" && v !== "" ? parseFloat(v) : v;
+          });
+          if (invalid) {
+            err.textContent = "সব required ঘর ঠিকভাবে পূরণ করুন (সংখ্যা 0 বা তার বেশি হতে হবে)।";
+            err.classList.add("show");
+            return;
+          }
+          var payload = {
+            module: entryModuleKey,
+            lineId: lineId,
+            officerId: isAdmin() ? document.getElementById("entryOfficer").value : me.id,
+            date: document.getElementById("entryDate").value || todayStr(),
+            shift: document.getElementById("entryShift").value,
+            fields: fields
+          };
+          var btn = document.getElementById("entrySubmitBtn");
+          btn.disabled = true;
+          var request = editingEntryId
+            ? api("/api/entries/" + encodeURIComponent(editingEntryId), { method: "PUT", body: payload })
+            : api("/api/entries", { method: "POST", body: payload });
+          request.then(function () {
+            return loadData();
+          }).then(function () {
+            btn.disabled = false;
+            closeEntryModal();
+            toast(editingEntryId ? "ডেটা update হয়েছে।" : "ডেটা save হয়েছে — রিপোর্টে এখনই দেখা যাচ্ছে।");
+            refreshAfterDataChange();
+          }).catch(function (error) {
+            btn.disabled = false;
+            err.textContent = error.message || "ডেটা save হয়নি।";
+            err.classList.add("show");
+          });
+        });
+        function refreshAfterDataChange() {
+          if (currentKey) renderPanelData(currentKey);
+          if (document.body.classList.contains("details-open")) renderDetailsData();
+          if (document.body.classList.contains("admin-open")) renderAdmin();
+          if (document.body.classList.contains("auth-open")) renderAuth();
+        }
+
+        /* ---------- confirm + delete ---------- */
+        var confirmModal = document.getElementById("confirmModal");
+        var confirmAction = null;
+        function askConfirm(title, text, action) {
+          document.getElementById("confirmTitle").textContent = title;
+          document.getElementById("confirmText").textContent = text;
+          confirmAction = action;
+          confirmModal.classList.add("open");
+          confirmModal.setAttribute("aria-hidden", "false");
+          confirmModal.removeAttribute("inert");
+          document.getElementById("confirmNo").focus({ preventScroll: true });
+        }
+        function closeConfirm() {
+          confirmModal.classList.remove("open");
+          confirmModal.setAttribute("aria-hidden", "true");
+          confirmModal.setAttribute("inert", "");
+          confirmAction = null;
+        }
+        document.getElementById("confirmNo").addEventListener("click", closeConfirm);
+        confirmModal.addEventListener("click", function (e) { if (e.target === confirmModal) closeConfirm(); });
+        document.getElementById("confirmYes").addEventListener("click", function () {
+          var action = confirmAction;
+          closeConfirm();
+          if (action) action();
+        });
+        function askDeleteEntry(entryId) {
+          var entry = DB.entries.filter(function (e) { return e.id === entryId; })[0];
+          if (!entry) return;
+          if (!canEditEntry(entry)) { toast("এটা অন্য অফিসারের ডেটা — delete করতে পারবেন না।", true); return; }
+          askConfirm("Delete this data?", entry.lineName + " · " + MODULES[entry.module].title + " · " + entry.date + " — এই ডেটা মুছে ফেললে আর ফেরত আসবে না।", function () {
+            api("/api/entries/" + encodeURIComponent(entryId), { method: "DELETE" })
+              .then(function () { return loadData(); })
+              .then(function () {
+                toast("ডেটা delete হয়েছে।");
+                refreshAfterDataChange();
+              })
+              .catch(function (error) { toast(error.message || "ডেটা delete হয়নি।", true); });
+          });
+        }
+
+        /* ---------- admin panel ---------- */
+        var adminPage = document.getElementById("adminPage");
+        function openAdmin() {
+          if (!isAdmin()) { toast("Admin Panel শুধু Admin login করলেই খুলবে।", true); return; }
+          renderAdmin();
+          adminPage.scrollTop = 0;
+          document.body.classList.add("admin-open");
+          adminPage.setAttribute("aria-hidden", "false");
+          adminPage.removeAttribute("inert");
+          document.getElementById("adminBack").focus({ preventScroll: true });
+        }
+        function closeAdmin() {
+          document.body.classList.remove("admin-open");
+          adminPage.setAttribute("aria-hidden", "true");
+          adminPage.setAttribute("inert", "");
+        }
+        document.getElementById("adminBack").addEventListener("click", closeAdmin);
+        Array.prototype.forEach.call(document.querySelectorAll("[data-admin-tab]"), function (tab) {
+          tab.addEventListener("click", function () {
+            Array.prototype.forEach.call(document.querySelectorAll("[data-admin-tab]"), function (t) {
+              t.classList.toggle("active", t === tab);
+            });
+            Array.prototype.forEach.call(document.querySelectorAll(".admin-pane"), function (p) {
+              p.classList.toggle("active", p.id === "adminPane-" + tab.getAttribute("data-admin-tab"));
+            });
+          });
+        });
+        document.getElementById("adminDataFilter").addEventListener("change", renderAdminData);
+
+        /* One officer per line, one line per officer — enforced by the
+           server (unique index + assignment in the API), not here. */
+        function fillAssignSelects() {
+          var lineOfficer = document.getElementById("lineOfficer");
+          var keepOfficer = lineOfficer.value;
+          lineOfficer.innerHTML = '<option value="">— No officer —</option>' + DB.officers.map(function (o) {
+            var l = lineById(o.lineId);
+            return '<option value="' + o.id + '">' + esc(o.name) + " (" + esc(o.code) + ")" + (l ? " · now " + esc(l.name) : "") + "</option>";
+          }).join("");
+          lineOfficer.value = keepOfficer;
+          var officerLine = document.getElementById("officerLine");
+          var keepLine = officerLine.value;
+          officerLine.innerHTML = '<option value="">— No line —</option>' + DB.lines.map(function (l) {
+            var o = officerById(l.officerId);
+            return '<option value="' + l.id + '">' + esc(l.name) + " · " + esc(l.floor) + (o ? " · now " + esc(o.name) : "") + "</option>";
+          }).join("");
+          officerLine.value = keepLine;
+        }
+        function renderAdmin() {
+          if (!isAdmin()) return;
+          var totalOutput = sumEntries(DB.entries.filter(function (e) { return e.module === "summary"; }), "output");
+          var stats = [
+            [DB.lines.length, "Total Lines", "মোট লাইন"],
+            [DB.officers.length, "Total Officers", "মোট অফিসার"],
+            [DB.entries.length, "Data Entries", "সব সেক্টরের ডেটা"],
+            [fmt(totalOutput), "Total Output", "সারসংক্ষেপ আউটপুট (পিস)"]
+          ];
+          document.getElementById("adminStats").innerHTML = stats.map(function (s) {
+            return '<div class="kpi"><b>' + esc(s[0]) + "</b><span>" + s[1] + "</span><small>" + s[2] + "</small></div>";
+          }).join("");
+          fillAssignSelects();
+          renderAdminLines();
+          renderAdminOfficers();
+          renderAdminData();
+        }
+        function renderAdminLines() {
+          var box = document.getElementById("lineList");
+          if (!DB.lines.length) {
+            box.innerHTML = '<div class="empty-note">এখনো কোনো লাইন নেই। বাম পাশের form থেকে প্রথম লাইন তৈরি করুন।</div>';
+            return;
+          }
+          box.innerHTML = DB.lines.map(function (l) {
+            var officer = officerById(l.officerId);
+            var count = DB.entries.filter(function (e) { return e.lineId === l.id; }).length;
+            return '<div class="record"><span class="avatar" style="background:linear-gradient(145deg,#0a84ff,#123a8f)">' + esc(l.name.replace(/[^0-9]/g, "") || initials(l.name)) + "</span>" +
+              '<div class="main"><strong>' + esc(l.name) + '</strong> ' +
+              (officer ? '<span class="own-tag mine">' + esc(officer.name) + "</span>" : '<span class="own-tag other">No Officer</span>') +
+              '<div class="meta">' + esc(l.floor) + (l.style ? " · Style: " + esc(l.style) : "") +
+              "<br>Manpower " + fmt(l.manpower || 0) + " · Target/Hr " + fmt(l.targetHr || 0) + " · SMV " + fmt(l.smv || "—") + " · Data entries " + count + "</div>" +
+              '<div class="row-actions"><button type="button" class="mini-btn" data-edit-line="' + l.id + '">Edit</button>' +
+              '<button type="button" class="mini-btn danger" data-delete-line="' + l.id + '">Delete</button></div></div></div>';
+          }).join("");
+          Array.prototype.forEach.call(box.querySelectorAll("[data-edit-line]"), function (b) {
+            b.addEventListener("click", function () { startEditLine(b.getAttribute("data-edit-line")); });
+          });
+          Array.prototype.forEach.call(box.querySelectorAll("[data-delete-line]"), function (b) {
+            b.addEventListener("click", function () {
+              var line = lineById(b.getAttribute("data-delete-line"));
+              if (!line) return;
+              askConfirm("Delete " + line.name + "?", "এই লাইন মুছে যাবে। লাইনের পুরোনো ডেটা রিপোর্টে থেকে যাবে, আর assign করা অফিসারের লাইন খালি হয়ে যাবে।", function () {
+                api("/api/lines/" + encodeURIComponent(line.id), { method: "DELETE" })
+                  .then(function () { return loadData(); })
+                  .then(function () {
+                    resetLineForm();
+                    toast(line.name + " delete হয়েছে।");
+                    refreshAfterDataChange();
+                  })
+                  .catch(function (error) { toast(error.message || "লাইন delete হয়নি।", true); });
+              });
+            });
+          });
+        }
+        function startEditLine(lineId) {
+          var l = lineById(lineId);
+          if (!l) return;
+          document.getElementById("lineId").value = l.id;
+          document.getElementById("lineName").value = l.name;
+          document.getElementById("lineFloor").value = l.floor;
+          document.getElementById("lineStyle").value = l.style || "";
+          document.getElementById("lineManpower").value = l.manpower || "";
+          document.getElementById("lineTarget").value = l.targetHr || "";
+          document.getElementById("lineSmv").value = l.smv || "";
+          fillAssignSelects();
+          document.getElementById("lineOfficer").value = l.officerId || "";
+          document.getElementById("lineFormTitle").innerHTML = "Edit Line <span class=\"bn\">লাইনের তথ্য বদলান</span>";
+          document.getElementById("lineSubmitBtn").textContent = "Save Changes";
+          document.getElementById("lineCancelBtn").style.display = "";
+          document.getElementById("lineName").focus({ preventScroll: true });
+          adminPage.scrollTo({ top: 0, behavior: "smooth" });
+        }
+        function resetLineForm() {
+          document.getElementById("lineForm").reset();
+          document.getElementById("lineId").value = "";
+          document.getElementById("lineFormError").classList.remove("show");
+          document.getElementById("lineFormTitle").innerHTML = "Add Line <span class=\"bn\">নতুন লাইন তৈরি করুন</span>";
+          document.getElementById("lineSubmitBtn").textContent = "Add Line";
+          document.getElementById("lineCancelBtn").style.display = "none";
+          fillAssignSelects();
+        }
+        document.getElementById("lineCancelBtn").addEventListener("click", resetLineForm);
+        document.getElementById("lineForm").addEventListener("submit", function (e) {
+          e.preventDefault();
+          if (!isAdmin()) return;
+          var err = document.getElementById("lineFormError");
+          err.classList.remove("show");
+          var id = document.getElementById("lineId").value;
+          var name = document.getElementById("lineName").value.trim();
+          var duplicate = DB.lines.some(function (l) { return l.id !== id && l.name.toLowerCase() === name.toLowerCase(); });
+          if (!name || duplicate) {
+            err.textContent = duplicate ? "এই নামে লাইন আগেই আছে। অন্য নাম দিন।" : "লাইনের নাম দিন।";
+            err.classList.add("show");
+            return;
+          }
+          var payload = {
+            name: name,
+            floor: document.getElementById("lineFloor").value,
+            style: document.getElementById("lineStyle").value.trim(),
+            manpower: num(document.getElementById("lineManpower").value),
+            targetHr: num(document.getElementById("lineTarget").value),
+            smv: document.getElementById("lineSmv").value === "" ? "" : num(document.getElementById("lineSmv").value),
+            officerId: document.getElementById("lineOfficer").value
+          };
+          var request = id
+            ? api("/api/lines/" + encodeURIComponent(id), { method: "PUT", body: payload })
+            : api("/api/lines", { method: "POST", body: payload });
+          request.then(function () {
+            return loadData();
+          }).then(function () {
+            toast(name + (id ? " update হয়েছে।" : " তৈরি হয়েছে।"));
+            resetLineForm();
+            refreshAfterDataChange();
+          }).catch(function (error) {
+            err.textContent = error.message || "লাইন save হয়নি।";
+            err.classList.add("show");
+          });
+        });
+
+        function renderAdminOfficers() {
+          var box = document.getElementById("officerList");
+          if (!DB.officers.length) {
+            box.innerHTML = '<div class="empty-note">এখনো কোনো অফিসার নেই। বাম পাশের form থেকে অফিসার তৈরি করে প্রথম PIN দিয়ে দিন।</div>';
+            return;
+          }
+          box.innerHTML = DB.officers.map(function (o) {
+            var line = lineById(o.lineId);
+            var count = DB.entries.filter(function (e) { return e.officerId === o.id; }).length;
+            return '<div class="record"><span class="avatar">' + esc(initials(o.name)) + "</span>" +
+              '<div class="main"><strong>' + esc(o.name) + '</strong> ' +
+              (line ? '<span class="own-tag mine">' + esc(line.name) + "</span>" : '<span class="own-tag other">No Line</span>') +
+              '<div class="meta">Login ID: ' + esc(o.code) +
+              (o.designation ? " · " + esc(o.designation) : "") + (o.phone ? " · " + esc(o.phone) : "") +
+              "<br>" + (line ? esc(line.floor) + (line.style ? " · Style: " + esc(line.style) : "") : "কোনো লাইন assign করা নেই") +
+              " · Data entries " + count + "</div>" +
+              '<div class="row-actions"><button type="button" class="mini-btn" data-edit-officer="' + o.id + '">Edit / Reset PIN</button>' +
+              '<button type="button" class="mini-btn danger" data-delete-officer="' + o.id + '">Delete</button></div></div></div>';
+          }).join("");
+          Array.prototype.forEach.call(box.querySelectorAll("[data-edit-officer]"), function (b) {
+            b.addEventListener("click", function () { startEditOfficer(b.getAttribute("data-edit-officer")); });
+          });
+          Array.prototype.forEach.call(box.querySelectorAll("[data-delete-officer]"), function (b) {
+            b.addEventListener("click", function () {
+              var officer = officerById(b.getAttribute("data-delete-officer"));
+              if (!officer) return;
+              askConfirm("Delete " + officer.name + "?", "অফিসার মুছে যাবে এবং আর login করতে পারবে না। তার দেওয়া পুরোনো ডেটা রিপোর্টে থেকে যাবে (শুধু Admin edit করতে পারবে)।", function () {
+                api("/api/officers/" + encodeURIComponent(officer.id), { method: "DELETE" })
+                  .then(function () { return loadData(); })
+                  .then(function () {
+                    resetOfficerForm();
+                    toast(officer.name + " delete হয়েছে।");
+                    refreshAfterDataChange();
+                  })
+                  .catch(function (error) { toast(error.message || "অফিসার delete হয়নি।", true); });
+              });
+            });
+          });
+        }
+        function startEditOfficer(officerId) {
+          var o = officerById(officerId);
+          if (!o) return;
+          document.getElementById("officerId").value = o.id;
+          document.getElementById("officerName").value = o.name;
+          document.getElementById("officerCode").value = o.code;
+          document.getElementById("officerDesignation").value = o.designation || "";
+          document.getElementById("officerPhone").value = o.phone || "";
+          document.getElementById("officerPin").value = "";
+          fillAssignSelects();
+          document.getElementById("officerLine").value = o.lineId || "";
+          document.getElementById("officerPinLabel").textContent = "Reset PIN (খালি রাখলে আগের PIN-ই থাকবে)";
+          document.getElementById("officerFormTitle").innerHTML = "Edit Officer <span class=\"bn\">অফিসারের তথ্য / PIN বদলান</span>";
+          document.getElementById("officerSubmitBtn").textContent = "Save Changes";
+          document.getElementById("officerCancelBtn").style.display = "";
+          document.getElementById("officerName").focus({ preventScroll: true });
+          adminPage.scrollTo({ top: 0, behavior: "smooth" });
+        }
+        function resetOfficerForm() {
+          document.getElementById("officerForm").reset();
+          document.getElementById("officerId").value = "";
+          document.getElementById("officerFormError").classList.remove("show");
+          document.getElementById("officerPinLabel").textContent = "First PIN (অফিসার পরে নিজে বদলে নেবে)";
+          document.getElementById("officerFormTitle").innerHTML = "Add Officer <span class=\"bn\">নতুন অফিসার ও প্রথম PIN দিন</span>";
+          document.getElementById("officerSubmitBtn").textContent = "Add Officer";
+          document.getElementById("officerCancelBtn").style.display = "none";
+          fillAssignSelects();
+        }
+        document.getElementById("officerCancelBtn").addEventListener("click", resetOfficerForm);
+        document.getElementById("officerForm").addEventListener("submit", function (e) {
+          e.preventDefault();
+          if (!isAdmin()) return;
+          var err = document.getElementById("officerFormError");
+          err.classList.remove("show");
+          var id = document.getElementById("officerId").value;
+          var name = document.getElementById("officerName").value.trim();
+          var code = document.getElementById("officerCode").value.trim();
+          var pin = document.getElementById("officerPin").value.trim();
+          function fail(msg) { err.textContent = msg; err.classList.add("show"); }
+          if (!name || !code) return fail("অফিসারের নাম ও Login ID দিন।");
+          if (session.user && code.toLowerCase() === String(session.user.loginId).toLowerCase())
+            return fail("এই Login ID Admin-এর জন্য রাখা। অন্য ID দিন।");
+          if (DB.officers.some(function (o) { return o.id !== id && o.code.toLowerCase() === code.toLowerCase(); }))
+            return fail("এই Login ID অন্য অফিসারের আছে। অন্য ID দিন।");
+          if (!id && !/^\d{4,6}$/.test(pin)) return fail("অফিসারের প্রথম PIN 4–6 digit-এর দিন।");
+          if (id && pin && !/^\d{4,6}$/.test(pin)) return fail("নতুন PIN 4–6 digit-এর হতে হবে।");
+          var payload = {
+            name: name,
+            loginId: code,
+            designation: document.getElementById("officerDesignation").value.trim(),
+            phone: document.getElementById("officerPhone").value.trim(),
+            lineId: document.getElementById("officerLine").value,
+            pin: pin || undefined
+          };
+          var request = id
+            ? api("/api/officers/" + encodeURIComponent(id), { method: "PUT", body: payload })
+            : api("/api/officers", { method: "POST", body: payload });
+          request.then(function () {
+            return loadData();
+          }).then(function () {
+            toast(name + (id
+              ? (" update হয়েছে" + (pin ? " — নতুন PIN সেট হয়েছে।" : "।"))
+              : " তৈরি হয়েছে — Login ID " + code + " দিয়ে login করতে বলুন।"));
+            resetOfficerForm();
+            refreshAfterDataChange();
+          }).catch(function (error) {
+            fail(error.message || "অফিসার save হয়নি।");
+          });
+        });
+
+        function renderAdminData() {
+          var box = document.getElementById("adminDataList");
+          if (!box) return;
+          var filter = document.getElementById("adminDataFilter").value;
+          var list = DB.entries.filter(function (e) { return filter === "all" || e.module === filter; }).slice().reverse();
+          if (!list.length) {
+            box.innerHTML = '<div class="empty-note">এই সেক্টরে এখনো কোনো ডেটা নেই।</div>';
+            return;
+          }
+          box.innerHTML = list.map(function (e) {
+            var m = MODULES[e.module];
+            return '<div class="record"><span class="avatar" style="background:linear-gradient(145deg,' + m.accent + ',#1b1040)">' + esc(initials(m.title)) + "</span>" +
+              '<div class="main"><strong>' + esc(m.title) + " · " + esc(e.lineName) + '</strong> <span class="own-tag admin">Admin · Full</span>' +
+              '<div class="meta">' + esc(e.officerName) + " · " + esc(e.date) + " · " + esc(e.shift) + "<br>" + entrySummaryText(e) + "</div>" +
+              '<div class="row-actions"><button type="button" class="mini-btn" data-edit-entry="' + e.id + '">Edit</button>' +
+              '<button type="button" class="mini-btn danger" data-delete-entry="' + e.id + '">Delete</button></div></div></div>';
+          }).join("");
+          bindEntryButtons(box);
+        }
+
+        updateSessionUI();
+        loadData();
 
         resize();
         applyTheme();
