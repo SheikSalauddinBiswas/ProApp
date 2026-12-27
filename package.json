@@ -9,7 +9,7 @@
   "name": "proapp",
   "private": true,
   "scripts": {
-    "check": "node --check lib/app.js && node --check lib/handlers.js && node --check lib/repo.js && node --check lib/auth.js && node --check lib/validation.js && node --check lib/schema.js && node --check lib/db.js && node --check lib/http.js",
+    "check": "node --check lib/app.js && node --check lib/handlers.js && node --check lib/repo.js && node --check lib/auth.js && node --check lib/validation.js && node --check lib/schema.js && node --check lib/db.js && node --check lib/http.js && node --check lib/router.js && node --check 'api/[...path].js'",
     "test": "node --test tests/*.test.js"
   },
   "type": "module",
