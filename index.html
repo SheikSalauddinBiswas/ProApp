@@ -1896,15 +1896,89 @@
         var currentKey = null;
         var currentBtn = null;
 
-        function closePanel() {
+        /* ---------- browser / phone Back ----------
+           One history entry per open layer (menu -> option -> details /
+           admin -> entry / confirm modal), so Back closes only the
+           topmost layer and stays on the site. In-app Back / Close / X /
+           Escape / outside-click go through history.back()/go() too, so
+           the next browser Back never needs an extra press and never
+           reopens a layer closed in-app. Switching between orbit options
+           (module <-> module, module <-> Login) replaces the option
+           layer's history entry instead of piling up new ones. At the
+           true home state nothing is pushed, so Back exits normally. */
+        var navStack = [];
+        var navPendingTarget = null;
+        function navState(depth, layer) {
+          return { proappNav: depth, layer: layer || "home" };
+        }
+        try { history.replaceState(navState(0), ""); } catch (e) { /* history unavailable */ }
+        function navTop() { return navStack[navStack.length - 1] || null; }
+        function navPush(layer, closeRaw) {
+          navStack.push({ layer: layer, close: closeRaw });
+          try { history.pushState(navState(navStack.length, layer), ""); } catch (e) { /* keep UI working */ }
+        }
+        function navOptionOpened(closeRaw, switching) {
+          if (switching) {
+            for (var i = navStack.length - 1; i >= 0; i--) {
+              if (navStack[i].layer === "option") {
+                navStack[i].close = closeRaw;
+                if (i === navStack.length - 1) {
+                  try { history.replaceState(navState(navStack.length, "option"), ""); } catch (e) { /* keep UI working */ }
+                }
+                return;
+              }
+            }
+          }
+          if (!document.body.classList.contains("menu-open")) openMenu();
+          navPush("option", closeRaw);
+        }
+        function navRequestCloseTo(depth) {
+          if (depth < 0) depth = 0;
+          var from = navPendingTarget === null ? navStack.length : navPendingTarget;
+          if (depth >= from) return false;
+          navPendingTarget = depth;
+          history.go(depth - from);
+          return true;
+        }
+        function navCloseLayer(layer) {
+          for (var i = navStack.length - 1; i >= 0; i--) {
+            if (navStack[i].layer === layer) {
+              if (navPendingTarget !== null && navPendingTarget <= i) return true;
+              navRequestCloseTo(i);
+              return true;
+            }
+          }
+          return false;
+        }
+        window.addEventListener("popstate", function (e) {
+          var target = e.state && typeof e.state.proappNav === "number" ? e.state.proappNav : 0;
+          if (target < navStack.length) {
+            while (navStack.length > target) {
+              var item = navStack.pop();
+              if (item && item.close) item.close();
+            }
+          } else if (target > navStack.length) {
+            /* Forward into a layer already closed in-app: do not reopen
+               it, step straight back to the layer actually showing. */
+            navPendingTarget = navStack.length;
+            history.go(navStack.length - target);
+            return;
+          }
+          if (navPendingTarget !== null && target <= navPendingTarget) navPendingTarget = null;
+        });
+
+        function closePanelRaw() {
           document.body.classList.remove("panel-open");
           panel.setAttribute("aria-hidden", "true");
           panel.setAttribute("inert", "");
           orbitItems.forEach(function (b) { b.classList.remove("active"); });
         }
-        function closeMenu() {
-          closePanel();
-          if (typeof closeAuth === "function") closeAuth(true);
+        function closePanel() {
+          if (!navCloseLayer("option")) closePanelRaw();
+        }
+        function closeMenuRaw() {
+          closePanelRaw();
+          if (typeof closeAuthRaw === "function") closeAuthRaw();
           document.body.classList.remove("menu-open");
           orbitMenu.setAttribute("aria-hidden", "true");
           orbitMenu.setAttribute("inert", "");
@@ -1912,9 +1986,25 @@
           wrap.setAttribute("aria-expanded", "false");
           wrap.setAttribute("aria-label", "Open production menu");
         }
+        function closeMenu() {
+          if (navStack.length) { navRequestCloseTo(0); return; }
+          closeMenuRaw();
+        }
+        function openMenu() {
+          if (document.body.classList.contains("menu-open")) return;
+          document.body.classList.add("menu-open");
+          orbitMenu.removeAttribute("aria-hidden");
+          orbitMenu.removeAttribute("inert");
+          setTimeout(resize, 580);
+          wrap.setAttribute("aria-expanded", "true");
+          wrap.setAttribute("aria-label", "Close production menu");
+          navPush("menu", closeMenuRaw);
+        }
         function openModule(key, btn) {
           var m = MODULES[key];
           if (!m) return;
+          var switchingOption = document.body.classList.contains("panel-open") ||
+            document.body.classList.contains("auth-open");
           currentKey = key;
           currentBtn = btn;
           orbitItems.forEach(function (b) { b.classList.toggle("active", b === btn); });
@@ -1935,6 +2025,7 @@
           document.body.classList.add("panel-open");
           panel.setAttribute("aria-hidden", "false");
           panel.removeAttribute("inert");
+          navOptionOpened(closePanelRaw, switchingOption);
           if (typeof renderPanelData === "function") renderPanelData(key);
         }
 
@@ -1942,7 +2033,7 @@
         var BAR_HEIGHTS = [46, 62, 55, 74, 68, 84, 78, 90, 72, 58];
         function openDetails() {
           var m = MODULES[currentKey];
-          if (!m || !m.details) return;
+          if (!m || !m.details || document.body.classList.contains("details-open")) return;
           var d = m.details;
           detailsPage.style.setProperty("--details-accent", m.accent);
           document.getElementById("detailsTitle").textContent = m.title + " — Details";
@@ -1969,7 +2060,8 @@
           document.getElementById("detailsTableHead").innerHTML = d.table.cols.map(function (c) {
             return "<th>" + c + "</th>";
           }).join("");
-          document.getElementById("detailsEmptyCell").setAttribute("colspan", d.table.cols.length);
+          var detailsEmptyCell = document.getElementById("detailsEmptyCell");
+          if (detailsEmptyCell) detailsEmptyCell.setAttribute("colspan", d.table.cols.length);
           document.getElementById("breakdownDesc").textContent = d.breakdownDesc;
           document.getElementById("breakdownGrid").innerHTML = d.sections.map(function (sec) {
             return '<div class="breakdown-card"><h4>' + sec.title +
@@ -1982,13 +2074,17 @@
           document.body.classList.add("details-open");
           detailsPage.setAttribute("aria-hidden", "false");
           detailsPage.removeAttribute("inert");
+          navPush("details", closeDetailsRaw);
           document.getElementById("detailsBack").focus({ preventScroll: true });
         }
-        function closeDetails() {
+        function closeDetailsRaw() {
           document.body.classList.remove("details-open");
           detailsPage.setAttribute("aria-hidden", "true");
           detailsPage.setAttribute("inert", "");
           document.getElementById("detailsBtn").focus({ preventScroll: true });
+        }
+        function closeDetails() {
+          if (!navCloseLayer("details")) closeDetailsRaw();
         }
         document.getElementById("detailsBtn").addEventListener("click", openDetails);
         document.getElementById("detailsBack").addEventListener("click", closeDetails);
@@ -2002,12 +2098,7 @@
 
         wrap.addEventListener("click", function () {
           if (document.body.classList.contains("menu-open")) { closeMenu(); return; }
-          document.body.classList.add("menu-open");
-          orbitMenu.removeAttribute("aria-hidden");
-          orbitMenu.removeAttribute("inert");
-          setTimeout(resize, 580);
-          wrap.setAttribute("aria-expanded", "true");
-          wrap.setAttribute("aria-label", "Close production menu");
+          openMenu();
         });
         orbitItems.forEach(function (btn) {
           btn.addEventListener("click", function () { openModule(btn.getAttribute("data-module"), btn); });
@@ -2015,18 +2106,22 @@
         document.getElementById("panelClose").addEventListener("click", closePanel);
         document.addEventListener("click", function (e) {
           if (!document.body.classList.contains("menu-open")) return;
-          if (e.target.closest(".orbit-item, .void-wrap, .module-panel, .theme-toggle, .details-page, .auth-panel, .app-modal, .session-chip")) return;
+          if (e.target.closest(".orbit-item, .void-wrap, .module-panel, .theme-toggle, .details-page, .admin-page, .auth-panel, .app-modal, .session-chip")) return;
           closeMenu();
         });
         document.addEventListener("keydown", function (e) {
           if (e.key !== "Escape") return;
-          if (document.getElementById("confirmModal").classList.contains("open")) closeConfirm();
-          else if (document.getElementById("entryModal").classList.contains("open")) closeEntryModal();
-          else if (document.body.classList.contains("admin-open")) closeAdmin();
-          else if (document.body.classList.contains("details-open")) closeDetails();
-          else if (document.body.classList.contains("auth-open")) closeAuth();
-          else if (document.body.classList.contains("panel-open")) closePanel();
-          else if (document.body.classList.contains("menu-open")) closeMenu();
+          /* The nav stack is in open order, so its top is the topmost
+             layer (confirm > entry > admin > details > auth > panel >
+             menu) — closing it through history keeps Back in sync. */
+          if (navStack.length) { navRequestCloseTo(navStack.length - 1); return; }
+          if (document.getElementById("confirmModal").classList.contains("open")) closeConfirmRaw();
+          else if (document.getElementById("entryModal").classList.contains("open")) closeEntryModalRaw();
+          else if (document.body.classList.contains("admin-open")) closeAdminRaw();
+          else if (document.body.classList.contains("details-open")) closeDetailsRaw();
+          else if (document.body.classList.contains("auth-open")) closeAuthRaw();
+          else if (document.body.classList.contains("panel-open")) closePanelRaw();
+          else if (document.body.classList.contains("menu-open")) closeMenuRaw();
         });
 
         /* ===============================================================
@@ -2359,31 +2454,31 @@
         var authPanel = document.getElementById("authPanel");
         var authContent = document.getElementById("authContent");
         function openAuth() {
-          closePanel();
+          var switchingOption = document.body.classList.contains("panel-open") ||
+            document.body.classList.contains("auth-open");
+          closePanelRaw();
           orbitItems.forEach(function (b) { b.classList.toggle("active", b.id === "loginItem"); });
           renderAuth();
           document.body.classList.add("panel-open");
           document.body.classList.add("auth-open");
           authPanel.setAttribute("aria-hidden", "false");
           authPanel.removeAttribute("inert");
+          navOptionOpened(closeAuthRaw, switchingOption);
         }
-        function closeAuth() {
+        function closeAuthRaw() {
           document.body.classList.remove("auth-open");
           document.body.classList.remove("panel-open");
           authPanel.setAttribute("aria-hidden", "true");
           authPanel.setAttribute("inert", "");
           orbitItems.forEach(function (b) { if (b.id === "loginItem") b.classList.remove("active"); });
         }
+        function closeAuth() {
+          if (!navCloseLayer("option")) closeAuthRaw();
+        }
         document.getElementById("authClose").addEventListener("click", closeAuth);
         document.getElementById("loginItem").addEventListener("click", openAuth);
         document.getElementById("sessionChip").addEventListener("click", function () {
-          if (!document.body.classList.contains("menu-open")) {
-            document.body.classList.add("menu-open");
-            orbitMenu.removeAttribute("aria-hidden");
-            orbitMenu.removeAttribute("inert");
-            wrap.setAttribute("aria-expanded", "true");
-            setTimeout(resize, 580);
-          }
+          openMenu();
           openAuth();
         });
 
@@ -2638,6 +2733,7 @@
         var entryModuleKey = null;
         function openEntryModal(moduleKey, entryId) {
           if (!session) { openAuth(); toast("ডেটা দিতে আগে Login করুন।", true); return; }
+          var entryWasOpen = entryModal.classList.contains("open");
           var entry = entryId ? DB.entries.filter(function (e) { return e.id === entryId; })[0] : null;
           if (entry && !canEditEntry(entry)) { toast("এটা অন্য অফিসারের ডেটা — আপনি শুধু দেখতে পারবেন, edit করতে পারবেন না।", true); return; }
           entryModuleKey = entry ? entry.module : moduleKey;
@@ -2685,14 +2781,18 @@
           entryModal.classList.add("open");
           entryModal.setAttribute("aria-hidden", "false");
           entryModal.removeAttribute("inert");
+          if (!entryWasOpen) navPush("entry", closeEntryModalRaw);
           var first = entryModal.querySelector("input, select");
           if (first) first.focus({ preventScroll: true });
         }
-        function closeEntryModal() {
+        function closeEntryModalRaw() {
           entryModal.classList.remove("open");
           entryModal.setAttribute("aria-hidden", "true");
           entryModal.setAttribute("inert", "");
           editingEntryId = null;
+        }
+        function closeEntryModal() {
+          if (!navCloseLayer("entry")) closeEntryModalRaw();
         }
         document.getElementById("entryModalClose").addEventListener("click", closeEntryModal);
         document.getElementById("entryCancelBtn").addEventListener("click", closeEntryModal);
@@ -2764,24 +2864,31 @@
         var confirmModal = document.getElementById("confirmModal");
         var confirmAction = null;
         function askConfirm(title, text, action) {
+          var confirmWasOpen = confirmModal.classList.contains("open");
           document.getElementById("confirmTitle").textContent = title;
           document.getElementById("confirmText").textContent = text;
           confirmAction = action;
           confirmModal.classList.add("open");
           confirmModal.setAttribute("aria-hidden", "false");
           confirmModal.removeAttribute("inert");
+          if (!confirmWasOpen) navPush("confirm", closeConfirmRaw);
           document.getElementById("confirmNo").focus({ preventScroll: true });
         }
-        function closeConfirm() {
+        function closeConfirmRaw() {
           confirmModal.classList.remove("open");
           confirmModal.setAttribute("aria-hidden", "true");
           confirmModal.setAttribute("inert", "");
           confirmAction = null;
         }
+        function closeConfirm() {
+          confirmAction = null;
+          if (!navCloseLayer("confirm")) closeConfirmRaw();
+        }
         document.getElementById("confirmNo").addEventListener("click", closeConfirm);
         confirmModal.addEventListener("click", function (e) { if (e.target === confirmModal) closeConfirm(); });
         document.getElementById("confirmYes").addEventListener("click", function () {
           var action = confirmAction;
+          confirmAction = null;
           closeConfirm();
           if (action) action();
         });
@@ -2804,17 +2911,22 @@
         var adminPage = document.getElementById("adminPage");
         function openAdmin() {
           if (!isAdmin()) { toast("Admin Panel শুধু Admin login করলেই খুলবে।", true); return; }
+          if (document.body.classList.contains("admin-open")) return;
           renderAdmin();
           adminPage.scrollTop = 0;
           document.body.classList.add("admin-open");
           adminPage.setAttribute("aria-hidden", "false");
           adminPage.removeAttribute("inert");
+          navPush("admin", closeAdminRaw);
           document.getElementById("adminBack").focus({ preventScroll: true });
         }
-        function closeAdmin() {
+        function closeAdminRaw() {
           document.body.classList.remove("admin-open");
           adminPage.setAttribute("aria-hidden", "true");
           adminPage.setAttribute("inert", "");
+        }
+        function closeAdmin() {
+          if (!navCloseLayer("admin")) closeAdminRaw();
         }
         document.getElementById("adminBack").addEventListener("click", closeAdmin);
         Array.prototype.forEach.call(document.querySelectorAll("[data-admin-tab]"), function (tab) {
