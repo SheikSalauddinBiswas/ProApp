@@ -7,7 +7,7 @@ Quality & DHU, Login), summary panels and full details pages per module, officer
 profiles with data entry, and an admin panel for lines, officers and PINs.
 
 - **Frontend:** `index.html` (single file, light/dark, English/বাংলা labels)
-- **Backend:** One Vercel serverless catch-all function (`api/[...path].js`, Hobby-plan 12-function limit) + shared code in `lib/`
+- **Backend:** 11 grouped Vercel serverless functions in `api/` (Hobby-plan 12-function limit) + shared code in `lib/`
 - **Database:** Neon Postgres, connected through Vercel (Storage tab)
 
 ## Roles & permissions (enforced on the server, on every request)
